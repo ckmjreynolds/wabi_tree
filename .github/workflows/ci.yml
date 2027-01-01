@@ -104,7 +104,6 @@ jobs:
   # Code coverage (Linux only, nightly for --doctests/--branch)
   coverage:
     name: Coverage
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -119,9 +118,11 @@ jobs:
       - name: Upload to Codecov
         uses: codecov/codecov-action@v7
         with:
+          # Empty on PRs from forks, which Codecov accepts for public repositories.
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info
-          fail_ci_if_error: true
+          # A contributor can't fix a rejected upload, so on fork PRs only the coverage run itself has to pass.
+          fail_ci_if_error: ${{ !github.event.pull_request.head.repo.fork }}
 
   # Undefined-behavior checks of the unsafe code paths, one job per aliasing model.
   miri:
@@ -146,10 +147,10 @@ jobs:
       - run: ./build.sh ${{ matrix.model.step }}
 
   # Performance regressions: CodSpeed compares each PR against the latest main run. Not in `required`
-  # yet; CodSpeed reports through its own PR check. Same fork rule as coverage (needs the secret).
+  # yet; CodSpeed reports through its own PR check. No token: CodSpeed accepts uploads
+  # without one from public repositories, including PRs from forks.
   benchmarks:
     name: Benchmarks
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -166,7 +167,6 @@ jobs:
           mode: simulation
           # Insert, lookup and removal, with and without ranks, but not the `BTreeMap` and `BTreeSet` controls.
           run: cargo codspeed run '_(insert|get|contains|remove)_.*(OSBTree|rank)'
-          token: ${{ secrets.CODSPEED_TOKEN }}
 
   # Advisories, licenses, bans and sources (deny.toml)
   deny:
@@ -227,10 +227,6 @@ jobs:
           test "${{ needs.docs.result }}" = "success"
           test "${{ needs.test.result }}" = "success"
           test "${{ needs.miri.result }}" = "success"
+          test "${{ needs.coverage.result }}" = "success"
           test "${{ needs.deny.result }}" = "success"
           test "${{ needs.package.result }}" = "success"
-
-          # coverage can legitimately be "skipped" on fork PRs
-          if [ "${{ needs.coverage.result }}" = "failure" ] || [ "${{ needs.coverage.result }}" = "cancelled" ]; then
-            exit 1
-          fi
