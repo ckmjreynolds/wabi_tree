@@ -1,3 +1,6 @@
+//! Map and set benchmarks against `BTreeMap` and `BTreeSet`: insert, lookup, removal, bulk building and set operations.
+#![expect(clippy::cast_possible_wrap, reason = "benchmark sizes and keys are far below `i64::MAX`")]
+
 use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
 use std::collections::{BTreeMap, BTreeSet};
 use wabi_tree::{OSBTreeMap, OSBTreeSet};
@@ -19,7 +22,7 @@ fn random_keys(n: usize) -> Vec<i64> {
     let mut keys = Vec::with_capacity(n);
     let mut x: u64 = 12345;
     for _ in 0..n {
-        x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+        x = x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         keys.push((x >> 33) as i64);
     }
     keys
@@ -692,7 +695,7 @@ fn bench_set_is_subset(c: &mut Criterion) {
     let missing_one: Vec<i64> =
         all.iter().copied().filter(|&k| k != N as i64 - 2).chain(N as i64..2 * N as i64).collect();
     let mut near_miss = evens.clone();
-    *near_miss.last_mut().unwrap() += 1;
+    *near_miss.last_mut().expect("`evens` is not empty") += 1;
     // (case name, subset candidate, superset candidate)
     let cases: [(&str, &[i64], &[i64]); 4] = [
         ("stitch_true", &evens, &all),
@@ -703,16 +706,16 @@ fn bench_set_is_subset(c: &mut Criterion) {
 
     for (name, sub, sup) in cases {
         let os_sub: OSBTreeSet<i64> = sub.iter().copied().collect();
-        let os_sup: OSBTreeSet<i64> = sup.iter().copied().collect();
+        let os_super: OSBTreeSet<i64> = sup.iter().copied().collect();
         let bt_sub: BTreeSet<i64> = sub.iter().copied().collect();
-        let bt_sup: BTreeSet<i64> = sup.iter().copied().collect();
-        assert_eq!(os_sub.is_subset(&os_sup), bt_sub.is_subset(&bt_sup));
+        let bt_super: BTreeSet<i64> = sup.iter().copied().collect();
+        assert_eq!(os_sub.is_subset(&os_super), bt_sub.is_subset(&bt_super));
 
         group.bench_function(BenchmarkId::new("OSBTreeSet", name), |b| {
-            b.iter(|| std::hint::black_box(&os_sub).is_subset(std::hint::black_box(&os_sup)));
+            b.iter(|| std::hint::black_box(&os_sub).is_subset(std::hint::black_box(&os_super)));
         });
         group.bench_function(BenchmarkId::new("BTreeSet", name), |b| {
-            b.iter(|| std::hint::black_box(&bt_sub).is_subset(std::hint::black_box(&bt_sup)));
+            b.iter(|| std::hint::black_box(&bt_sub).is_subset(std::hint::black_box(&bt_super)));
         });
     }
 

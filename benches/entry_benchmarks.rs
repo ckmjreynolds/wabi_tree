@@ -4,6 +4,11 @@
 //! restored, untimed, after each chunk. Present keys are even codes and absent keys odd codes, so
 //! a miss is always a miss. Comparing `entry` against `direct` on the same map shows the cost of
 //! the entry API's extra walk from the root.
+#![expect(
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    reason = "key codes and chunk sizes are far below the limits of `i64` and `usize`"
+)]
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use std::collections::{BTreeMap, btree_map};
@@ -18,7 +23,7 @@ struct Lcg(u64);
 
 impl Lcg {
     fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
         self.0 >> 2
     }
 }
@@ -172,19 +177,19 @@ fn bench_size<K: BenchKey, M: BenchMap<K>>(c: &mut Criterion, key_name: &str, n:
 
     let mut group = c.benchmark_group(format!("map_entry_insert_miss/{key_name}"));
     group.bench_function(id("entry"), |b| {
-        b.iter_custom(|iters| fx.time(iters, Fixture::absent_keys, M::entry_insert, undo_insert))
+        b.iter_custom(|iters| fx.time(iters, Fixture::absent_keys, M::entry_insert, undo_insert));
     });
     group.bench_function(id("direct"), |b| {
-        b.iter_custom(|iters| fx.time(iters, Fixture::absent_keys, M::insert, undo_insert))
+        b.iter_custom(|iters| fx.time(iters, Fixture::absent_keys, M::insert, undo_insert));
     });
     group.finish();
 
     let mut group = c.benchmark_group(format!("map_entry_remove_hit/{key_name}"));
     group.bench_function(id("entry"), |b| {
-        b.iter_custom(|iters| fx.time(iters, Fixture::present_keys, M::entry_remove, undo_remove))
+        b.iter_custom(|iters| fx.time(iters, Fixture::present_keys, M::entry_remove, undo_remove));
     });
     group.bench_function(id("direct"), |b| {
-        b.iter_custom(|iters| fx.time(iters, Fixture::present_keys, |m, k| m.remove(&k), undo_remove))
+        b.iter_custom(|iters| fx.time(iters, Fixture::present_keys, |m, k| m.remove(&k), undo_remove));
     });
     group.finish();
 
@@ -196,7 +201,9 @@ fn bench_size<K: BenchKey, M: BenchMap<K>>(c: &mut Criterion, key_name: &str, n:
     };
     // Removing every key in the batch also drops the present ones, so put those back.
     let undo_mixed = |m: &mut M, ks: &[K]| {
-        ks.iter().for_each(|k| m.remove(k));
+        for k in ks {
+            m.remove(k);
+        }
         ks[..ks.len() / 2].iter().for_each(|k| m.insert(k.clone()));
     };
     let mut group = c.benchmark_group(format!("map_entry_count_mixed/{key_name}"));

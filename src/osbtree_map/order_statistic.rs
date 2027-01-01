@@ -286,8 +286,8 @@ impl<K: Clone + Ord, V> OSBTreeMap<K, V> {
 impl<K: Clone + Ord, V> Index<Rank> for OSBTreeMap<K, V> {
     type Output = V;
 
-    fn index(&self, rank: Rank) -> &Self::Output {
-        self.get_by_rank(rank.0).map(|(_, v)| v).expect("index out of bounds")
+    fn index(&self, index: Rank) -> &Self::Output {
+        self.get_by_rank(index.0).map(|(_, v)| v).expect("index out of bounds")
     }
 }
 /// Mutably indexes into the map by rank.
@@ -308,7 +308,7 @@ impl<K: Clone + Ord, V> Index<Rank> for OSBTreeMap<K, V> {
 /// assert_eq!(map.get(&"b"), Some(&5));
 /// ```
 impl<K: Clone + Ord, V> IndexMut<Rank> for OSBTreeMap<K, V> {
-    fn index_mut(&mut self, rank: Rank) -> &mut Self::Output {
-        self.get_by_rank_mut(rank.0).map(|(_, v)| v).expect("index out of bounds")
+    fn index_mut(&mut self, index: Rank) -> &mut Self::Output {
+        self.get_by_rank_mut(index.0).map(|(_, v)| v).expect("index out of bounds")
     }
 }

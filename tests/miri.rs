@@ -3,7 +3,6 @@
 //! Run with `cargo +nightly miri test --test miri` (Stacked Borrows) and again with
 //! `MIRIFLAGS=-Zmiri-tree-borrows` (Tree Borrows). The trees are large enough to span several
 //! leaves and two levels of the B+tree.
-#![allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap, clippy::cast_sign_loss)]
 
 use std::collections::BTreeMap;
 

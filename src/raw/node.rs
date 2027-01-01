@@ -17,7 +17,14 @@ pub(crate) const MAX_KEYS: usize = MAX_CHILDREN - 1;
 pub(crate) const MIN_INTERNAL_KEYS: usize = MIN_CHILDREN - 1;
 pub(crate) const MIN_LEAF_KEYS: usize = MAX_KEYS.div_ceil(2);
 
-#[allow(clippy::large_enum_variant)]
+// Test builds use a smaller `ORDER`, which keeps the variants below the lint's threshold.
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::large_enum_variant,
+        reason = "boxing the larger `Internal` would add an allocation and a pointer chase to every descent"
+    )
+)]
 #[derive(Clone)]
 pub(crate) enum Node<K> {
     Internal(InternalNode<K>),
@@ -329,8 +336,8 @@ impl<K> InternalNode<K> {
     /// Pops the last key and child.
     pub(crate) fn pop_child(&mut self) -> Option<(K, Handle, Size)> {
         let key = self.keys.pop()?;
-        let child = self.children.pop().unwrap();
-        let size = self.child_sizes.pop().unwrap();
+        let child = self.children.pop().expect("an internal node has one more child than keys");
+        let size = self.child_sizes.pop().expect("every child has a recorded size");
         Some((key, child, size))
     }
 
@@ -362,7 +369,7 @@ impl<K> InternalNode<K> {
         right.child_sizes = self.child_sizes.drain(mid + 1..).collect();
 
         // Pop the median key
-        let median_key = self.keys.pop().unwrap();
+        let median_key = self.keys.pop().expect("the median key is left after draining the keys above it");
 
         // Update sizes
         self.update_size();
@@ -586,7 +593,7 @@ impl<K> LeafNode<K> {
     /// Pops the last key and value.
     pub(crate) fn pop(&mut self) -> Option<(K, Handle)> {
         let key = self.keys.pop()?;
-        let value = self.values.pop().unwrap();
+        let value = self.values.pop().expect("a leaf has as many values as keys");
         Some((key, value))
     }
 

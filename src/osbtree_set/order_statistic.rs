@@ -233,7 +233,7 @@ impl<T: Clone + Ord> OSBTreeSet<T> {
 impl<T: Clone + Ord> Index<Rank> for OSBTreeSet<T> {
     type Output = T;
 
-    fn index(&self, rank: Rank) -> &Self::Output {
-        self.get_by_rank(rank.0).expect("index out of bounds")
+    fn index(&self, index: Rank) -> &Self::Output {
+        self.get_by_rank(index.0).expect("index out of bounds")
     }
 }

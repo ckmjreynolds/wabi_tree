@@ -1,3 +1,5 @@
+//! Tests of the public `OSBTreeSet` API, mostly by comparison with `BTreeSet`.
+
 use std::collections::BTreeSet;
 
 use proptest::prelude::*;
@@ -46,7 +48,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
     /// Replays a random sequence of insert/remove/contains operations on both
-    /// OSBTreeSet and BTreeSet and asserts identical results at every step.
+    /// `OSBTreeSet` and `BTreeSet` and asserts identical results at every step.
     #[test]
     fn set_ops_match_btreeset(ops in proptest::collection::vec(set_op_strategy(), TEST_SIZE)) {
         let mut os_set: OSBTreeSet<i64> = OSBTreeSet::new();
@@ -95,11 +97,11 @@ proptest! {
         }
     }
 
-    /// Tests that iteration order matches BTreeSet after random insertions.
+    /// Tests that iteration order matches `BTreeSet` after random insertions.
     #[test]
     fn iter_matches_btreeset(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         // Forward iteration
         let os_items: Vec<_> = os_set.iter().copied().collect();
@@ -117,10 +119,10 @@ proptest! {
         prop_assert_eq!(&os_into, &bt_into, "into_iter() mismatch");
     }
 
-    /// Tests ExactSizeIterator and DoubleEndedIterator behavior.
+    /// Tests `ExactSizeIterator` and `DoubleEndedIterator` behavior.
     #[test]
     fn iter_size_and_double_ended(values in proptest::collection::vec(value_strategy(), 1..TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
 
         let iter = os_set.iter();
         prop_assert_eq!(iter.len(), os_set.len(), "ExactSizeIterator len mismatch");
@@ -147,15 +149,15 @@ proptest! {
         prop_assert_eq!(from_front.len() + from_back.len(), os_set.len());
     }
 
-    /// Tests range queries match BTreeSet.
+    /// Tests range queries match `BTreeSet`.
     #[test]
     fn range_matches_btreeset(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -190,11 +192,11 @@ proptest! {
         prop_assert_eq!(&os_rev, &bt_rev, "range({}..={}).rev() mismatch", lo, hi);
     }
 
-    /// Tests retain matches BTreeSet.
+    /// Tests retain matches `BTreeSet`.
     #[test]
     fn retain_matches_btreeset(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let mut bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let mut bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         os_set.retain(|v| v % 3 != 0);
         bt_set.retain(|v| v % 3 != 0);
@@ -204,16 +206,16 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "retain mismatch");
     }
 
-    /// Tests append matches BTreeSet.
+    /// Tests append matches `BTreeSet`.
     #[test]
     fn append_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let mut os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let mut os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let mut bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let mut bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let mut os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let mut os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let mut bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let mut bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         os_a.append(&mut os_b);
         bt_a.append(&mut bt_b);
@@ -226,14 +228,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "append content mismatch");
     }
 
-    /// Tests split_off matches BTreeSet.
+    /// Tests `split_off` matches `BTreeSet`.
     #[test]
     fn split_off_matches_btreeset(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         split_val in value_strategy(),
     ) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let mut bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let mut bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let os_right = os_set.split_off(&split_val);
         let bt_right = bt_set.split_off(&split_val);
@@ -250,21 +252,21 @@ proptest! {
     /// Tests clear empties the set.
     #[test]
     fn clear_empties_set(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
         os_set.clear();
         prop_assert!(os_set.is_empty());
         prop_assert_eq!(os_set.len(), 0);
         prop_assert_eq!(os_set.iter().count(), 0);
     }
 
-    /// Tests get matches BTreeSet behavior.
+    /// Tests get matches `BTreeSet` behavior.
     #[test]
     fn get_matches_btreeset(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         probes in proptest::collection::vec(value_strategy(), 1000),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         for p in &probes {
             let os_result = os_set.get(p);
@@ -279,8 +281,8 @@ proptest! {
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         to_take in proptest::collection::vec(value_strategy(), TEST_SIZE / 5),
     ) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let mut bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let mut bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         for v in &to_take {
             let os_result = os_set.take(v);
@@ -313,10 +315,10 @@ proptest! {
 
 // ─── Set operations ──────────────────────────────────────────────────────────
 
-/// Checks is_subset / is_superset in both directions against BTreeSet.
+/// Checks `is_subset` / `is_superset` in both directions against `BTreeSet`.
 fn check_subset_relations(bt_a: &BTreeSet<i64>, bt_b: &BTreeSet<i64>) -> Result<(), TestCaseError> {
-    let os_a: OSBTreeSet<i64> = bt_a.iter().cloned().collect();
-    let os_b: OSBTreeSet<i64> = bt_b.iter().cloned().collect();
+    let os_a: OSBTreeSet<i64> = bt_a.iter().copied().collect();
+    let os_b: OSBTreeSet<i64> = bt_b.iter().copied().collect();
     prop_assert_eq!(os_a.is_subset(&os_b), bt_a.is_subset(bt_b), "is_subset mismatch");
     prop_assert_eq!(os_b.is_subset(&os_a), bt_b.is_subset(bt_a), "reverse is_subset mismatch");
     prop_assert_eq!(os_a.is_superset(&os_b), bt_a.is_superset(bt_b), "is_superset mismatch");
@@ -327,16 +329,16 @@ fn check_subset_relations(bt_a: &BTreeSet<i64>, bt_b: &BTreeSet<i64>) -> Result<
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests difference matches BTreeSet.
+    /// Tests difference matches `BTreeSet`.
     #[test]
     fn difference_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         let os_diff: Vec<_> = os_a.difference(&os_b).copied().collect();
         let bt_diff: Vec<_> = bt_a.difference(&bt_b).copied().collect();
@@ -347,17 +349,17 @@ proptest! {
         prop_assert_eq!(&os_sub, &bt_diff, "Sub operator mismatch");
     }
 
-    /// Tests difference size_hint bounds are valid when other is much larger or a superset.
+    /// Tests difference `size_hint` bounds are valid when other is much larger or a superset.
     /// The lower bound must not exceed the actual difference size.
     #[test]
     fn difference_size_hint_bounds_valid(
         values_a in proptest::collection::vec(value_strategy(), 1..500),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         let os_diff_iter = os_a.difference(&os_b);
         let bt_diff_iter = bt_a.difference(&bt_b);
@@ -395,14 +397,14 @@ proptest! {
         );
     }
 
-    /// Tests difference size_hint when other is a superset of self.
+    /// Tests difference `size_hint` when other is a superset of self.
     /// In this case, the difference is empty, so lower bound should be 0.
     #[test]
     fn difference_size_hint_superset(
         values in proptest::collection::vec(value_strategy(), 1..500),
     ) {
         // Create a set and its superset
-        let os_a: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values.iter().copied().collect();
         let mut os_b = os_a.clone();
 
         // Add extra elements to make b a strict superset
@@ -430,16 +432,16 @@ proptest! {
         }
     }
 
-    /// Tests symmetric_difference matches BTreeSet.
+    /// Tests `symmetric_difference` matches `BTreeSet`.
     #[test]
     fn symmetric_difference_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         let os_sym: Vec<_> = os_a.symmetric_difference(&os_b).copied().collect();
         let bt_sym: Vec<_> = bt_a.symmetric_difference(&bt_b).copied().collect();
@@ -450,16 +452,16 @@ proptest! {
         prop_assert_eq!(&os_xor, &bt_sym, "BitXor operator mismatch");
     }
 
-    /// Tests intersection matches BTreeSet.
+    /// Tests intersection matches `BTreeSet`.
     #[test]
     fn intersection_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         let os_inter: Vec<_> = os_a.intersection(&os_b).copied().collect();
         let bt_inter: Vec<_> = bt_a.intersection(&bt_b).copied().collect();
@@ -470,16 +472,16 @@ proptest! {
         prop_assert_eq!(&os_and, &bt_inter, "BitAnd operator mismatch");
     }
 
-    /// Tests union matches BTreeSet.
+    /// Tests union matches `BTreeSet`.
     #[test]
     fn union_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         let os_union: Vec<_> = os_a.union(&os_b).copied().collect();
         let bt_union: Vec<_> = bt_a.union(&bt_b).copied().collect();
@@ -490,32 +492,32 @@ proptest! {
         prop_assert_eq!(&os_or, &bt_union, "BitOr operator mismatch");
     }
 
-    /// Tests is_disjoint matches BTreeSet.
+    /// Tests `is_disjoint` matches `BTreeSet`.
     #[test]
     fn is_disjoint_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         prop_assert_eq!(os_a.is_disjoint(&os_b), bt_a.is_disjoint(&bt_b), "is_disjoint mismatch");
     }
 
-    /// Tests is_subset / is_superset matches BTreeSet.
+    /// Tests `is_subset` / `is_superset` matches `BTreeSet`.
     #[test]
     fn subset_superset_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
         check_subset_relations(&bt_a, &bt_b)?;
     }
 
-    /// Tests is_subset / is_superset when `a` is sampled from `b`, so the cheap early exits
+    /// Tests `is_subset` / `is_superset` when `a` is sampled from `b`, so the cheap early exits
     /// don't apply. Small samples take the search path; large ones take the stitch path.
     /// Optionally adds a value that isn't in `b` (a near-miss inside or outside `b`'s span),
     /// and optionally drops `b`'s min and max from `a` so the spans differ.
@@ -527,7 +529,7 @@ proptest! {
         extra in proptest::option::of(value_strategy()),
         trim_ends in any::<bool>(),
     ) {
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
         let mut bt_a: BTreeSet<i64> = bt_b
             .iter()
             .enumerate()
@@ -544,7 +546,7 @@ proptest! {
         check_subset_relations(&bt_a, &bt_b)?;
     }
 
-    /// Tests is_subset / is_superset for sets sharing min and max but differing in between,
+    /// Tests `is_subset` / `is_superset` for sets sharing min and max but differing in between,
     /// and for sets whose spans are disjoint.
     #[test]
     fn subset_superset_spans_match_btreeset(
@@ -553,7 +555,7 @@ proptest! {
         shift in prop_oneof![Just(0i64), Just(1000i64)],
     ) {
         let mut bt_a: BTreeSet<i64> = values_a.iter().map(|v| v + shift).collect();
-        let mut bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let mut bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
         if shift == 0 {
             for set in [&mut bt_a, &mut bt_b] {
                 set.insert(-200);
@@ -563,11 +565,11 @@ proptest! {
         check_subset_relations(&bt_a, &bt_b)?;
     }
 
-    /// Tests extract_if matches expected behavior.
+    /// Tests `extract_if` matches expected behavior.
     #[test]
     fn extract_if_matches_expected(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let os_extracted: Vec<_> = os_set.extract_if(.., |v| v % 2 == 0).collect();
         let bt_extracted: Vec<_> = bt_set.iter().filter(|v| *v % 2 == 0).copied().collect();
@@ -585,11 +587,11 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests get_by_rank against a sorted Vec oracle.
+    /// Tests `get_by_rank` against a sorted Vec oracle.
     #[test]
     fn get_by_rank_matches_vec(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let sorted: Vec<i64> = BTreeSet::from_iter(values.iter().cloned())
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let sorted: Vec<i64> = BTreeSet::from_iter(values.iter().copied())
             .into_iter()
             .collect();
 
@@ -609,11 +611,11 @@ proptest! {
         prop_assert_eq!(os_set.get_by_rank(sorted.len() + 100), None);
     }
 
-    /// Tests rank_of against a sorted Vec oracle.
+    /// Tests `rank_of` against a sorted Vec oracle.
     #[test]
     fn rank_of_matches_vec(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let sorted: Vec<i64> = BTreeSet::from_iter(values.iter().cloned())
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let sorted: Vec<i64> = BTreeSet::from_iter(values.iter().copied())
             .into_iter()
             .collect();
 
@@ -633,8 +635,8 @@ proptest! {
     /// Tests Index<Rank>.
     #[test]
     fn index_by_rank_matches_vec(values in proptest::collection::vec(value_strategy(), 1..TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let sorted: Vec<i64> = BTreeSet::from_iter(values.iter().cloned())
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let sorted: Vec<i64> = BTreeSet::from_iter(values.iter().copied())
             .into_iter()
             .collect();
 
@@ -643,10 +645,10 @@ proptest! {
         }
     }
 
-    /// Tests that rank_of and get_by_rank are consistent.
+    /// Tests that `rank_of` and `get_by_rank` are consistent.
     #[test]
     fn rank_of_get_by_rank_roundtrip(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
 
         for rank in 0..os_set.len() {
             let v = os_set.get_by_rank(rank).unwrap();
@@ -697,28 +699,28 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests FromIterator and Extend match BTreeSet.
+    /// Tests `FromIterator` and Extend match `BTreeSet`.
     #[test]
     fn from_iter_matches_btreeset(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let os_items: Vec<_> = os_set.iter().copied().collect();
         let bt_items: Vec<_> = bt_set.iter().copied().collect();
         prop_assert_eq!(&os_items, &bt_items, "FromIterator mismatch");
     }
 
-    /// Tests Extend matches BTreeSet.
+    /// Tests Extend matches `BTreeSet`.
     #[test]
     fn extend_matches_btreeset(
         initial in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         extra in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let mut os_set: OSBTreeSet<i64> = initial.iter().cloned().collect();
-        let mut bt_set: BTreeSet<i64> = initial.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = initial.iter().copied().collect();
+        let mut bt_set: BTreeSet<i64> = initial.iter().copied().collect();
 
-        os_set.extend(extra.iter().cloned());
-        bt_set.extend(extra.iter().cloned());
+        os_set.extend(extra.iter().copied());
+        bt_set.extend(extra.iter().copied());
 
         let os_items: Vec<_> = os_set.iter().copied().collect();
         let bt_items: Vec<_> = bt_set.iter().copied().collect();
@@ -728,7 +730,7 @@ proptest! {
     /// Tests Clone produces an equal set.
     #[test]
     fn clone_produces_equal_set(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
         let cloned = os_set.clone();
 
         prop_assert_eq!(os_set.len(), cloned.len());
@@ -737,30 +739,30 @@ proptest! {
         prop_assert_eq!(&os_items, &cl_items, "clone content mismatch");
     }
 
-    /// Tests PartialEq / Eq.
+    /// Tests `PartialEq` / `Eq`.
     #[test]
     fn eq_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         prop_assert_eq!(os_a == os_b, bt_a == bt_b, "equality mismatch");
     }
 
-    /// Tests Ord / PartialOrd.
+    /// Tests `Ord` / `PartialOrd`.
     #[test]
     fn ord_matches_btreeset(
         values_a in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
         values_b in proptest::collection::vec(value_strategy(), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeSet<i64> = values_a.iter().cloned().collect();
-        let os_b: OSBTreeSet<i64> = values_b.iter().cloned().collect();
-        let bt_a: BTreeSet<i64> = values_a.iter().cloned().collect();
-        let bt_b: BTreeSet<i64> = values_b.iter().cloned().collect();
+        let os_a: OSBTreeSet<i64> = values_a.iter().copied().collect();
+        let os_b: OSBTreeSet<i64> = values_b.iter().copied().collect();
+        let bt_a: BTreeSet<i64> = values_a.iter().copied().collect();
+        let bt_b: BTreeSet<i64> = values_b.iter().copied().collect();
 
         prop_assert_eq!(os_a.cmp(&os_b), bt_a.cmp(&bt_b), "Ord mismatch");
         prop_assert_eq!(os_a.partial_cmp(&os_b), bt_a.partial_cmp(&bt_b), "PartialOrd mismatch");
@@ -771,8 +773,8 @@ proptest! {
     fn hash_consistent_for_equal_sets(values in proptest::collection::vec(value_strategy(), TEST_SIZE)) {
         use std::hash::{DefaultHasher, Hash, Hasher};
 
-        let os_set1: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let os_set2: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let os_set1: OSBTreeSet<i64> = values.iter().copied().collect();
+        let os_set2: OSBTreeSet<i64> = values.iter().copied().collect();
 
         let mut h1 = DefaultHasher::new();
         let mut h2 = DefaultHasher::new();
@@ -790,15 +792,15 @@ use core::ops::Bound;
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests range with tuple bounds using Excluded/Included combinations matches BTreeSet.
+    /// Tests range with tuple bounds using Excluded/Included combinations matches `BTreeSet`.
     #[test]
     fn range_tuple_bounds_match_btreeset(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -841,8 +843,8 @@ proptest! {
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         key in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         // range(k..k) should always be empty
         let os_range: Vec<_> = os_set.range(key..key).copied().collect();
@@ -856,15 +858,15 @@ proptest! {
         prop_assert_eq!(&os_range, &bt_range, "range((Included({}), Excluded({}))) should be empty", key, key);
     }
 
-    /// Tests range next_back doesn't escape bounds.
+    /// Tests range `next_back` doesn't escape bounds.
     #[test]
     fn range_next_back_respects_bounds(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -879,15 +881,15 @@ proptest! {
         }
     }
 
-    /// Tests extract_if with bounded range only removes values in range.
+    /// Tests `extract_if` with bounded range only removes values in range.
     #[test]
     fn extract_if_bounded_only_removes_in_range(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let original_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let original_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -907,7 +909,7 @@ proptest! {
         }
 
         // Verify remaining values are either outside range or odd
-        for v in os_set.iter() {
+        for v in &os_set {
             let in_range = *v >= lo && *v <= hi;
             if in_range {
                 prop_assert!(v % 2 != 0, "remaining value {} in range should be odd", v);
@@ -919,12 +921,12 @@ proptest! {
         prop_assert_eq!(os_extracted.len() + os_set.len(), original_set.len(), "total count mismatch");
     }
 
-    /// Tests extract_if with early drop (iterator not exhausted) retains unvisited values.
+    /// Tests `extract_if` with early drop (iterator not exhausted) retains unvisited values.
     #[test]
     fn extract_if_early_drop_retains_unvisited(
         values in proptest::collection::vec(value_strategy(), TEST_SIZE),
     ) {
-        let mut os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let mut os_set: OSBTreeSet<i64> = values.iter().copied().collect();
         let original_len = os_set.len();
 
         // Take only the first 10 items from extract_if, then drop
@@ -938,7 +940,7 @@ proptest! {
 
         // Extracted items should be the first N items in sorted order
         let sorted_values: Vec<_> = {
-            let set: BTreeSet<_> = values.iter().cloned().collect();
+            let set: BTreeSet<_> = values.iter().copied().collect();
             set.into_iter().collect()
         };
         for (i, v) in os_extracted.iter().enumerate() {
@@ -946,7 +948,7 @@ proptest! {
         }
     }
 
-    /// Tests interleaved next/next_back for Range iterator matches BTreeSet behavior.
+    /// Tests interleaved `next`/`next_back` for Range iterator matches `BTreeSet` behavior.
     /// This specifically tests crossing detection across leaf boundaries.
     #[test]
     fn range_interleaved_next_next_back(
@@ -954,8 +956,8 @@ proptest! {
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1005,7 +1007,7 @@ proptest! {
 
         // Verify no duplicates
         let mut os_all: Vec<_> = os_from_front.iter().chain(os_from_back.iter()).copied().collect();
-        os_all.sort();
+        os_all.sort_unstable();
         let os_dedup_len = os_all.len();
         os_all.dedup();
         prop_assert_eq!(os_all.len(), os_dedup_len, "range iterator yielded duplicate values");
@@ -1018,7 +1020,7 @@ proptest! {
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1041,8 +1043,8 @@ proptest! {
         lo in value_strategy(),
         hi in value_strategy(),
     ) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1081,32 +1083,32 @@ proptest! {
 
 // ─── Invalid range bounds panic tests ─────────────────────────────────────────
 
-/// Tests that range with start > end panics just like BTreeSet.
+/// Tests that range with start > end panics just like `BTreeSet`.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_start_greater_than_end_panics() {
     let set: OSBTreeSet<i32> = [1, 2, 3].into_iter().collect();
     // This should panic because 5 > 3
     // Use tuple bounds to avoid clippy::reversed_empty_ranges lint
-    let _: Vec<_> = set.range((Bound::Included(5), Bound::Included(3))).collect();
+    drop(set.range((Bound::Included(5), Bound::Included(3))));
 }
 
 /// Tests that range with (Excluded(x), Excluded(x)) for same x panics.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_excluded_excluded_same_bound_panics() {
     let set: OSBTreeSet<i32> = [1, 2, 3].into_iter().collect();
     // (Excluded(2), Excluded(2)) is an invalid range
-    let _: Vec<_> = set.range((Bound::Excluded(2), Bound::Excluded(2))).collect();
+    drop(set.range((Bound::Excluded(2), Bound::Excluded(2))));
 }
 
 /// Tests that range with (Excluded(x), Included(y)) where x > y panics.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_excluded_included_inverted_panics() {
     let set: OSBTreeSet<i32> = [1, 2, 3].into_iter().collect();
     // (Excluded(5), Included(3)) is an invalid range because 5 > 3
-    let _: Vec<_> = set.range((Bound::Excluded(5), Bound::Included(3))).collect();
+    drop(set.range((Bound::Excluded(5), Bound::Included(3))));
 }
 
 // ─── Out-of-bounds Rank indexing panic tests ──────────────────────────────────
@@ -1141,11 +1143,11 @@ fn index_rank_large_out_of_bounds_panics() {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests into_iter with interleaved next/next_back matches BTreeSet.
+    /// Tests `into_iter` with interleaved `next`/`next_back` matches `BTreeSet`.
     #[test]
     fn into_iter_interleaved_next_next_back(values in proptest::collection::vec(value_strategy(), 1..TEST_SIZE)) {
-        let os_set: OSBTreeSet<i64> = values.iter().cloned().collect();
-        let bt_set: BTreeSet<i64> = values.iter().cloned().collect();
+        let os_set: OSBTreeSet<i64> = values.iter().copied().collect();
+        let bt_set: BTreeSet<i64> = values.iter().copied().collect();
 
         let mut os_iter = os_set.into_iter();
         let mut bt_iter = bt_set.into_iter();
@@ -1187,7 +1189,7 @@ proptest! {
 
         // Verify no duplicates
         let mut os_items_sorted = os_items.clone();
-        os_items_sorted.sort();
+        os_items_sorted.sort_unstable();
         let dedup_len = os_items_sorted.len();
         os_items_sorted.dedup();
         prop_assert_eq!(os_items_sorted.len(), dedup_len, "into_iter yielded duplicate values");
@@ -1196,14 +1198,13 @@ proptest! {
 
 // ─── Deterministic Insertion Pattern Tests ────────────────────────────────────
 
+#[expect(clippy::cast_possible_wrap, reason = "`N` is far below `i64::MAX`")]
 mod insertion_pattern_tests {
     use super::*;
-    use std::collections::BTreeSet;
-    use wabi_tree::OSBTreeSet;
 
     const N: usize = 10_000;
 
-    /// Tests ordered (ascending) inserts match BTreeSet.
+    /// Tests ordered (ascending) inserts match `BTreeSet`.
     #[test]
     fn ordered_inserts_match_btreeset() {
         let mut os_set: OSBTreeSet<i64> = OSBTreeSet::new();
@@ -1229,7 +1230,7 @@ mod insertion_pattern_tests {
         assert_eq!(os_set.last(), bt_set.last());
     }
 
-    /// Tests reverse-ordered (descending) inserts match BTreeSet.
+    /// Tests reverse-ordered (descending) inserts match `BTreeSet`.
     #[test]
     fn reverse_ordered_inserts_match_btreeset() {
         let mut os_set: OSBTreeSet<i64> = OSBTreeSet::new();
@@ -1255,7 +1256,7 @@ mod insertion_pattern_tests {
         assert_eq!(os_set.last(), bt_set.last());
     }
 
-    /// Tests random inserts match BTreeSet.
+    /// Tests random inserts match `BTreeSet`.
     #[test]
     fn random_inserts_match_btreeset() {
         let values = random_keys_deterministic(N);
@@ -1281,7 +1282,7 @@ mod insertion_pattern_tests {
         assert_eq!(os_set.last(), bt_set.last());
     }
 
-    /// Tests ordered contains operations match BTreeSet.
+    /// Tests ordered contains operations match `BTreeSet`.
     #[test]
     fn ordered_contains_match_btreeset() {
         let os_set: OSBTreeSet<i64> = (0..N as i64).collect();
@@ -1289,16 +1290,16 @@ mod insertion_pattern_tests {
 
         // Contains in ascending order
         for i in 0..N as i64 {
-            assert_eq!(os_set.contains(&i), bt_set.contains(&i), "ordered contains({}) mismatch", i);
+            assert_eq!(os_set.contains(&i), bt_set.contains(&i), "ordered contains({i}) mismatch");
         }
 
         // Contains some non-existent values
         for i in [N as i64, N as i64 + 1, -1, -100] {
-            assert_eq!(os_set.contains(&i), bt_set.contains(&i), "ordered contains({}) for missing value mismatch", i);
+            assert_eq!(os_set.contains(&i), bt_set.contains(&i), "ordered contains({i}) for missing value mismatch");
         }
     }
 
-    /// Tests reverse-ordered contains operations match BTreeSet.
+    /// Tests reverse-ordered contains operations match `BTreeSet`.
     #[test]
     fn reverse_ordered_contains_match_btreeset() {
         let os_set: OSBTreeSet<i64> = (0..N as i64).collect();
@@ -1306,11 +1307,11 @@ mod insertion_pattern_tests {
 
         // Contains in descending order
         for i in (0..N as i64).rev() {
-            assert_eq!(os_set.contains(&i), bt_set.contains(&i), "reverse contains({}) mismatch", i);
+            assert_eq!(os_set.contains(&i), bt_set.contains(&i), "reverse contains({i}) mismatch");
         }
     }
 
-    /// Tests random contains operations match BTreeSet.
+    /// Tests random contains operations match `BTreeSet`.
     #[test]
     fn random_contains_match_btreeset() {
         let values = random_keys_deterministic(N);
@@ -1319,11 +1320,11 @@ mod insertion_pattern_tests {
 
         // Contains in random order (same as insertion order)
         for &v in &values {
-            assert_eq!(os_set.contains(&v), bt_set.contains(&v), "random contains({}) mismatch", v);
+            assert_eq!(os_set.contains(&v), bt_set.contains(&v), "random contains({v}) mismatch");
         }
     }
 
-    /// Tests ordered remove operations match BTreeSet.
+    /// Tests ordered remove operations match `BTreeSet`.
     #[test]
     fn ordered_removes_match_btreeset() {
         let mut os_set: OSBTreeSet<i64> = (0..N as i64).collect();
@@ -1333,14 +1334,14 @@ mod insertion_pattern_tests {
         for i in 0..N as i64 {
             let os_result = os_set.remove(&i);
             let bt_result = bt_set.remove(&i);
-            assert_eq!(os_result, bt_result, "ordered remove({}) mismatch", i);
+            assert_eq!(os_result, bt_result, "ordered remove({i}) mismatch");
         }
 
         assert!(os_set.is_empty());
         assert_eq!(os_set.len(), bt_set.len());
     }
 
-    /// Tests reverse-ordered remove operations match BTreeSet.
+    /// Tests reverse-ordered remove operations match `BTreeSet`.
     #[test]
     fn reverse_ordered_removes_match_btreeset() {
         let mut os_set: OSBTreeSet<i64> = (0..N as i64).collect();
@@ -1350,14 +1351,14 @@ mod insertion_pattern_tests {
         for i in (0..N as i64).rev() {
             let os_result = os_set.remove(&i);
             let bt_result = bt_set.remove(&i);
-            assert_eq!(os_result, bt_result, "reverse remove({}) mismatch", i);
+            assert_eq!(os_result, bt_result, "reverse remove({i}) mismatch");
         }
 
         assert!(os_set.is_empty());
         assert_eq!(os_set.len(), bt_set.len());
     }
 
-    /// Tests random remove operations match BTreeSet.
+    /// Tests random remove operations match `BTreeSet`.
     #[test]
     fn random_removes_match_btreeset() {
         let values = random_keys_deterministic(N);
@@ -1368,7 +1369,7 @@ mod insertion_pattern_tests {
         for &v in &values {
             let os_result = os_set.remove(&v);
             let bt_result = bt_set.remove(&v);
-            assert_eq!(os_result, bt_result, "random remove({}) mismatch", v);
+            assert_eq!(os_result, bt_result, "random remove({v}) mismatch");
         }
 
         assert!(os_set.is_empty());
@@ -1400,7 +1401,7 @@ mod insertion_pattern_tests {
             if i % 1000 == 999 {
                 let os_items: Vec<_> = os_set.iter().copied().collect();
                 let bt_items: Vec<_> = bt_set.iter().copied().collect();
-                assert_eq!(os_items, bt_items, "iteration mismatch after removing {}", i);
+                assert_eq!(os_items, bt_items, "iteration mismatch after removing {i}");
             }
         }
 
@@ -1444,16 +1445,15 @@ mod insertion_pattern_tests {
 // ─── Coverage-focused top-down tests ────────────────────────────────────────
 
 #[test]
-#[allow(clippy::double_ended_iterator_last)]
 fn capacity_default_from_array_extend_refs_and_iter_traits() {
     let set: OSBTreeSet<i32> = OSBTreeSet::with_capacity(16);
     assert!(set.is_empty());
     assert_eq!(set.capacity(), 16);
     assert_eq!(set.clone().capacity(), 16);
 
-    let default_set: OSBTreeSet<i32> = Default::default();
+    let default_set = OSBTreeSet::<i32>::default();
     assert!(default_set.is_empty());
-    let _ = format!("{:?}", default_set);
+    assert_ne!(format!("{default_set:?}"), "");
 
     let from_arr = OSBTreeSet::from([3, 1, 2]);
     let items: Vec<_> = from_arr.iter().copied().collect();
@@ -1469,17 +1469,17 @@ fn capacity_default_from_array_extend_refs_and_iter_traits() {
         let iter = extend_set.iter();
         assert_eq!(iter.len(), 3);
         assert_eq!(iter.clone().last(), Some(&6));
-        let _ = format!("{:?}", iter.clone());
+        assert_ne!(format!("{:?}", iter.clone()), "");
         let collected: Vec<_> = (&extend_set).into_iter().copied().collect();
         assert_eq!(collected, vec![4, 5, 6]);
     }
 
-    let empty_iter: osbtree_set::Iter<'_, i32> = Default::default();
+    let empty_iter = osbtree_set::Iter::<'_, i32>::default();
     assert_eq!(empty_iter.len(), 0);
-    let _ = format!("{:?}", empty_iter.clone());
+    assert_ne!(format!("{:?}", empty_iter.clone()), "");
 
-    let empty_into_iter: osbtree_set::IntoIter<i32> = Default::default();
-    let _ = format!("{:?}", empty_into_iter);
+    let empty_into_iter = osbtree_set::IntoIter::<i32>::default();
+    assert_ne!(format!("{empty_into_iter:?}"), "");
 
     let into_iter_len = OSBTreeSet::from([7, 8, 9]).into_iter();
     assert_eq!(into_iter_len.len(), 3);
@@ -1488,12 +1488,12 @@ fn capacity_default_from_array_extend_refs_and_iter_traits() {
         let range = extend_set.range(4..=5);
         assert_eq!(range.clone().count(), 2);
         assert_eq!(range.clone().last(), Some(&5));
-        let _ = format!("{:?}", range.clone());
+        assert_ne!(format!("{:?}", range.clone()), "");
     }
 
-    let empty_range: osbtree_set::Range<'_, i32> = Default::default();
+    let empty_range = osbtree_set::Range::<'_, i32>::default();
     assert_eq!(empty_range.clone().count(), 0);
-    let _ = format!("{:?}", empty_range);
+    assert_ne!(format!("{empty_range:?}"), "");
 }
 
 #[test]
@@ -1505,29 +1505,29 @@ fn set_operations_algorithm_paths_and_traits() {
     let mut diff_empty = empty.difference(&disjoint_a);
     assert_eq!(diff_empty.next(), None);
     assert_eq!(diff_empty.size_hint(), (0, Some(0)));
-    let _ = format!("{:?}", diff_empty.clone());
+    assert_ne!(format!("{:?}", diff_empty.clone()), "");
 
     let mut diff_disjoint = disjoint_a.difference(&disjoint_b);
     assert_eq!(diff_disjoint.size_hint().1, Some(2));
     assert_eq!(diff_disjoint.next(), Some(&1));
-    let _ = format!("{:?}", diff_disjoint.clone());
+    assert_ne!(format!("{:?}", diff_disjoint.clone()), "");
 
     let other_empty: OSBTreeSet<i32> = OSBTreeSet::new();
     let diff_other_empty = disjoint_a.difference(&other_empty);
     assert_eq!(diff_other_empty.size_hint(), (2, Some(2)));
-    let _ = format!("{:?}", diff_other_empty.clone());
+    assert_ne!(format!("{:?}", diff_other_empty.clone()), "");
 
     let stitch_left = OSBTreeSet::from([1, 2, 3, 4]);
     let stitch_right = OSBTreeSet::from([3, 4, 5, 6]);
     let stitch_items: Vec<_> = stitch_left.difference(&stitch_right).copied().collect();
     assert_eq!(stitch_items, vec![1, 2]);
-    let _ = format!("{:?}", stitch_left.difference(&stitch_right).clone());
+    assert_ne!(format!("{:?}", stitch_left.difference(&stitch_right).clone()), "");
 
     let small_mixed = OSBTreeSet::from([1, 2]);
     let large_evens: OSBTreeSet<i32> = (0..2000).step_by(2).collect();
     let diff_search = small_mixed.difference(&large_evens);
     assert_eq!(diff_search.size_hint(), (0, Some(2)));
-    let _ = format!("{:?}", diff_search.clone());
+    assert_ne!(format!("{:?}", diff_search.clone()), "");
     let diff_search_items: Vec<_> = small_mixed.difference(&large_evens).copied().collect();
     assert_eq!(diff_search_items, vec![1]);
     assert_eq!(small_mixed.difference(&large_evens).min(), Some(&1));
@@ -1535,30 +1535,30 @@ fn set_operations_algorithm_paths_and_traits() {
     let empty_intersection = empty.intersection(&disjoint_a);
     assert_eq!(empty_intersection.clone().next(), None);
     assert_eq!(empty_intersection.size_hint(), (0, Some(0)));
-    let _ = format!("{:?}", empty_intersection);
+    assert_ne!(format!("{empty_intersection:?}"), "");
 
     let other_empty_intersection = disjoint_a.intersection(&other_empty);
     assert_eq!(other_empty_intersection.clone().next(), None);
     assert_eq!(other_empty_intersection.size_hint(), (0, Some(0)));
-    let _ = format!("{:?}", other_empty_intersection);
+    assert_ne!(format!("{other_empty_intersection:?}"), "");
 
     let disjoint_intersection = disjoint_a.intersection(&disjoint_b);
     assert_eq!(disjoint_intersection.clone().next(), None);
     assert_eq!(disjoint_intersection.size_hint(), (0, Some(0)));
-    let _ = format!("{:?}", disjoint_intersection);
+    assert_ne!(format!("{disjoint_intersection:?}"), "");
 
     let small_overlap = OSBTreeSet::from([500]);
     let large_overlap: OSBTreeSet<i32> = (0..2000).collect();
     let mut intersection_search_a = small_overlap.intersection(&large_overlap);
     assert_eq!(intersection_search_a.next(), Some(&500));
-    let _ = format!("{:?}", intersection_search_a.clone());
+    assert_ne!(format!("{:?}", intersection_search_a.clone()), "");
 
     let mut intersection_search_b = large_overlap.intersection(&small_overlap);
     assert_eq!(intersection_search_b.next(), Some(&500));
-    let _ = format!("{:?}", intersection_search_b.clone());
+    assert_ne!(format!("{:?}", intersection_search_b.clone()), "");
 
     let stitch_intersection = stitch_left.intersection(&stitch_right);
-    let _ = format!("{:?}", stitch_intersection.clone());
+    assert_ne!(format!("{:?}", stitch_intersection.clone()), "");
     let stitch_intersection_items: Vec<_> = stitch_left.intersection(&stitch_right).copied().collect();
     assert_eq!(stitch_intersection_items, vec![3, 4]);
     assert_eq!(stitch_left.intersection(&stitch_right).min(), Some(&3));
@@ -1566,7 +1566,7 @@ fn set_operations_algorithm_paths_and_traits() {
     let small_odds = OSBTreeSet::from([1, 3, 5, 7, 9]);
     let intersection_search = small_odds.intersection(&large_evens);
     assert_eq!(intersection_search.size_hint(), (0, Some(5)));
-    let _ = format!("{:?}", intersection_search.clone());
+    assert_ne!(format!("{:?}", intersection_search.clone()), "");
     assert_eq!(small_odds.intersection(&large_evens).next(), None);
     assert_eq!(small_odds.intersection(&large_evens).min(), None);
 
@@ -1574,17 +1574,17 @@ fn set_operations_algorithm_paths_and_traits() {
     let union_right = OSBTreeSet::from([2, 3, 4]);
     let union = union_left.union(&union_right);
     assert_eq!(union.size_hint().0, 3);
-    let _ = format!("{:?}", union.clone());
+    assert_ne!(format!("{:?}", union.clone()), "");
     assert_eq!(union_left.union(&union_right).min(), Some(&1));
 
     let symmetric = union_left.symmetric_difference(&union_right);
     assert_eq!(symmetric.size_hint().0, 0);
-    let _ = format!("{:?}", symmetric.clone());
+    assert_ne!(format!("{:?}", symmetric.clone()), "");
     assert_eq!(union_left.symmetric_difference(&union_right).min(), Some(&1));
 
     let mut extract_set = OSBTreeSet::from([1, 2, 3]);
     let extractor = extract_set.extract_if(.., |_| false);
-    let _ = format!("{:?}", extractor);
+    assert_ne!(format!("{extractor:?}"), "");
 }
 
 // ─── Rank jumps: nth / nth_back ─────────────────────────────────────────────
@@ -1720,7 +1720,7 @@ mod flippable {
     }
 
     #[derive(Clone, Debug, PartialEq, Eq)]
-    pub struct Flippable(pub i32);
+    pub(crate) struct Flippable(pub i32);
 
     impl PartialOrd for Flippable {
         fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
@@ -1744,8 +1744,7 @@ fn is_subset_inconsistent_ord_does_not_panic() {
     let a: OSBTreeSet<Flippable> = (0..10).map(Flippable).collect();
     let b = a.clone();
     FLIP.with(|f| f.set(true));
-    let _ = a.is_subset(&b);
-    let _ = a.is_superset(&b);
+    std::hint::black_box((a.is_subset(&b), a.is_superset(&b)));
     FLIP.with(|f| f.set(false));
 }
 

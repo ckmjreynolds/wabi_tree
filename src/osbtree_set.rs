@@ -1134,7 +1134,7 @@ impl<T> OSBTreeSet<T> {
     ///
     /// O(min(m, n - m) + log n), where n is the size of the set and m is the number of elements
     /// split off: whichever side is smaller is moved out.
-    #[allow(clippy::return_self_not_must_use)]
+    #[expect(clippy::return_self_not_must_use, reason = "std's method is not `#[must_use]` either")]
     pub fn split_off<Q: Ord>(&mut self, value: &Q) -> Self
     where
         T: Borrow<Q> + Clone + Ord,
