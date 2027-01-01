@@ -26,7 +26,8 @@ include = [
 smallvec = { version = "1.16.5", default-features = false, features = ["const_generics"] }
 
 [dev-dependencies]
-criterion = "0.8.2"
+# Criterion's API, measured by CodSpeed in CI and plain wall-clock locally. Bench code imports `criterion`.
+criterion = { package = "codspeed-criterion-compat", version = "6.2.0" }
 proptest = "1.12.0"
 
 [lints.rust]

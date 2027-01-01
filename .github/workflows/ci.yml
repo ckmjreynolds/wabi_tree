@@ -145,6 +145,29 @@ jobs:
       - uses: taiki-e/install-action@nextest
       - run: ./build.sh ${{ matrix.model.step }}
 
+  # Performance regressions: CodSpeed compares each PR against the latest main run. Not in `required`
+  # yet; CodSpeed reports through its own PR check. Same fork rule as coverage (needs the secret).
+  benchmarks:
+    name: Benchmarks
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # No dedicated install-action target; `tool:` falls back to cargo-binstall.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-codspeed
+      - run: ./build.sh codspeed
+      - name: Run benchmarks
+        uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          # Insert, lookup and removal, with and without ranks, but not the `BTreeMap` and `BTreeSet` controls.
+          run: cargo codspeed run '_(insert|get|contains|remove)_.*(OSBTree|rank)'
+          token: ${{ secrets.CODSPEED_TOKEN }}
+
   # Advisories, licenses, bans and sources (deny.toml)
   deny:
     name: Cargo Deny

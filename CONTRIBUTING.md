@@ -29,6 +29,7 @@ rustup toolchain install 1.88                   # the MSRV: `rust-version` in Ca
 rustup component add llvm-tools-preview miri rust-src --toolchain nightly
 cargo install --locked cargo-nextest cargo-llvm-cov cargo-deny cargo-hack
 cargo install --locked cargo-outdated bacon      # optional
+cargo install --locked cargo-codspeed            # optional: only CI needs it
 ```
 
 ## Checking your change
@@ -53,14 +54,18 @@ The full list of steps is at the top of `build.sh`. For a watch loop, run `bacon
 
 ## Benchmarks
 
-Benchmarks live in `benches/` and use [Criterion](https://docs.rs/criterion), measuring wall-clock time next to
-`BTreeMap` and `BTreeSet`. To judge a change, compare it with a baseline saved on `main`, and trust a difference only
-if the `BTreeMap` numbers, which your change can't affect, stay put:
+Benchmarks live in `benches/` and use [Criterion](https://docs.rs/criterion) (through
+`codspeed-criterion-compat`, imported as `criterion`), measuring wall-clock time next to `BTreeMap` and
+`BTreeSet`. To judge a change, compare it with a baseline saved on `main`, and trust a difference only if
+the `BTreeMap` numbers, which your change can't affect, stay put:
 
 ```sh
 cargo bench --bench crud_benchmarks -- --save-baseline main map_insert   # on main
 cargo bench --bench crud_benchmarks -- --baseline main map_insert        # on your branch
 ```
+
+In CI, [CodSpeed](https://codspeed.io) runs the insert, lookup and removal benchmarks in simulation mode and flags
+regressions against `main`. PRs from forks skip it.
 
 ## What we look for
 
