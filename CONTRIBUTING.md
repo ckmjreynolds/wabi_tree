@@ -65,7 +65,7 @@ cargo bench --bench crud_benchmarks -- --baseline main map_insert        # on yo
 ```
 
 In CI, [CodSpeed](https://codspeed.io) runs the insert, lookup and removal benchmarks in simulation mode and flags
-regressions against `main`. PRs from forks skip it.
+regressions against `main`.
 
 ## What we look for
 
