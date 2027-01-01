@@ -6,6 +6,9 @@ The format is loosely based on Keep a Changelog, and this project follows Semant
 
 ## [Unreleased]
 
+### Changed
+- The published crate now includes `CHANGELOG.md` and the benchmarks.
+
 ## [0.2.0] - 2026-11-12
 
 ### Added

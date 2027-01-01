@@ -1,8 +1,7 @@
 //! Tests that exercise every `unsafe` code path in the crate, sized to run quickly under Miri.
 //!
-//! Run with `cargo +nightly miri test --test miri` (Stacked Borrows) and again with
-//! `MIRIFLAGS=-Zmiri-tree-borrows` (Tree Borrows). The trees are large enough to span several
-//! leaves and two levels of the B+tree.
+//! Run with `./build.sh miri_stacked miri_tree` (Stacked Borrows, then Tree Borrows). The trees are
+//! large enough to span several leaves and two levels of the B+tree.
 
 use std::collections::BTreeMap;
 

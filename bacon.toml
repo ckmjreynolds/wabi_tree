@@ -1,0 +1,54 @@
+# https://dystroy.org/bacon/config/
+# All targets, all features. Cycle: `c` (clippy-dev) while writing code → `t` (nextest, the default) while
+# writing tests → `T` (doctest) while writing docs → `C` (clippy-all) before committing. `c`/`t`/`T`/`b` quiet the
+# "not finished yet" lints; `C` shows everything. `b` smoke-tests the benchmarks.
+#
+# Quieting is done with RUSTFLAGS, not `cargo clippy -- -A …`, so one list reaches clippy and plain rustc alike
+# (rustc ignores the `clippy::` entries; clippy honours them). RUSTFLAGS is part of every crate's fingerprint, so
+# the quiet jobs use identical flags and their own target dir, `target/bacon`: switching between them never
+# rebuilds, and they never collide with a plain `cargo` run in `target/`. Keep the RUSTFLAGS lines identical.
+default_job = "nextest"
+
+# Writing code: correctness lints only.
+[jobs.clippy-dev]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--all-features"]
+env.RUSTFLAGS = "-A dead_code -A missing_docs -A unused_variables -A clippy::missing_errors_doc -A clippy::missing_panics_doc -A clippy::todo -A clippy::needless_pass_by_value"
+env.CARGO_TARGET_DIR = "target/bacon"
+need_stdout = false
+
+# Before committing: what CI sees, minus -Dwarnings. No RUSTFLAGS, plain `target/`: shares a warm build with
+# terminal `cargo clippy` runs.
+[jobs.clippy-all]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--all-features"]
+need_stdout = false
+
+# Writing tests.
+[jobs.nextest]
+command = ["cargo", "nextest", "run", "--workspace", "--all-features",
+           "--hide-progress-bar", "--failure-output", "final", "--no-tests=warn"]
+env.RUSTFLAGS = "-A dead_code -A missing_docs -A unused_variables -A clippy::missing_errors_doc -A clippy::missing_panics_doc -A clippy::todo -A clippy::needless_pass_by_value"
+env.CARGO_TARGET_DIR = "target/bacon"
+need_stdout = true
+analyzer = "nextest"
+
+# Benchmarks smoke test: `cargo test` runs each Criterion bench once, untimed, to catch panics.
+[jobs.bench]
+command = ["cargo", "test", "--bench", "*", "--workspace", "--all-features"]
+env.RUSTFLAGS = "-A dead_code -A missing_docs -A unused_variables -A clippy::missing_errors_doc -A clippy::missing_panics_doc -A clippy::todo -A clippy::needless_pass_by_value"
+env.CARGO_TARGET_DIR = "target/bacon"
+need_stdout = true
+
+# Writing docs: runs the doctests (nextest does not). `missing_docs` is quieted here too; `C` lists what's left.
+[jobs.doctest]
+command = ["cargo", "test", "--doc", "--workspace", "--all-features"]
+env.RUSTFLAGS = "-A dead_code -A missing_docs -A unused_variables -A clippy::missing_errors_doc -A clippy::missing_panics_doc -A clippy::todo -A clippy::needless_pass_by_value"
+env.CARGO_TARGET_DIR = "target/bacon"
+need_stdout = true
+
+[keybindings]
+c = "job:clippy-dev"
+shift-c = "job:clippy-all"
+t = "job:nextest"
+shift-t = "job:doctest"
+b = "job:bench"
+R = "toggle-raw-output"

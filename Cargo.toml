@@ -13,7 +13,14 @@ keywords        = ["btree", "order-statistic", "no-std", "data-structure", "rank
 categories      = ["data-structures", "no-std"]
 documentation   = "https://docs.rs/wabi_tree"
 
-include         = ["src/**", "Cargo.toml", "README.md", "LICENSE*"]
+include = [
+    "/src/**/*.rs",
+    "/benches/**/*.rs",
+    "/Cargo.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE-*",
+]
 
 [dependencies]
 smallvec = { version = "1.16.5", default-features = false, features = ["const_generics"] }
@@ -108,12 +115,19 @@ multiple_crate_versions = "allow"
 # Custom: Cargo's own lints (not in the published guideline). The MSRV's cargo doesn't know `[lints.cargo]` yet: it
 # prints a harmless "unused manifest key" warning, and only newer toolchains enforce the lint.
 
-# Replaces cargo-udeps: an unused dependency is a hard error.
-unused_dependencies = "warn"
+# Replaces cargo-udeps: an unused dependency is a hard error. Not `warn`: clippy's `-Dwarnings` doesn't reach cargo's lints.
+unused_dependencies = "deny"
 
-[profile.samply]
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+# Release codegen with symbols, for profilers (M-HOTPATH): `cargo build --profile profiling`.
+[profile.profiling]
 inherits = "release"
 debug = true
+strip = "none"
 
 [[bench]]
 name = "crud_benchmarks"
