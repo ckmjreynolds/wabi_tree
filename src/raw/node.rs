@@ -176,12 +176,7 @@ impl<K> Node<K> {
 impl<K> InternalNode<K> {
     /// Creates a new empty internal node.
     pub(crate) fn new() -> Self {
-        Self {
-            size: Size::ZERO,
-            keys: SmallVec::new(),
-            children: SmallVec::new(),
-            child_sizes: SmallVec::new(),
-        }
+        Self { size: Size::ZERO, keys: SmallVec::new(), children: SmallVec::new(), child_sizes: SmallVec::new() }
     }
 
     /// Returns the number of keys in this node.
@@ -470,12 +465,7 @@ pub(crate) type LeafEntries<K> = (SmallVec<[K; MAX_KEYS + 1]>, SmallVec<[Handle;
 impl<K> LeafNode<K> {
     /// Creates a new empty leaf node.
     pub(crate) fn new() -> Self {
-        Self {
-            prev: None,
-            next: None,
-            keys: SmallVec::new(),
-            values: SmallVec::new(),
-        }
+        Self { prev: None, next: None, keys: SmallVec::new(), values: SmallVec::new() }
     }
 
     /// Returns the number of keys in this node.

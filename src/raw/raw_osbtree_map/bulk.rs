@@ -46,11 +46,7 @@ impl Side {
     /// Which of a pair to treat as the border when fixing it up: the left one if its `left_len`
     /// is below `min`, otherwise the right one. If both are short they fit in one node and merge.
     const fn short(left_len: usize, min: usize) -> Self {
-        if left_len < min {
-            Side::Left
-        } else {
-            Side::Right
-        }
+        if left_len < min { Side::Left } else { Side::Right }
     }
 
     /// The index of the edge child among `count` children.
@@ -477,11 +473,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
                 self.nodes.get_mut(leaf).as_leaf_mut().set_next(None);
                 self.last_leaf = Some(leaf);
                 // Bottom-up, the subtrees right of the path hold ever larger keys.
-                for &PathElement {
-                    node,
-                    child_index,
-                } in path.iter().rev()
-                {
+                for &PathElement { node, child_index } in path.iter().rev() {
                     let count = self.nodes.get(node).as_internal().child_count();
                     for i in child_index + 1..count {
                         let child = self.nodes.get(node).as_internal().child(i);
@@ -542,11 +534,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
         if rank == 0 {
             return core::mem::replace(self, Self::new());
         }
-        let side = if len - rank <= rank {
-            Side::Right
-        } else {
-            Side::Left
-        };
+        let side = if len - rank <= rank { Side::Right } else { Side::Left };
         let separators = match side {
             Side::Right => self.clone_separators(rank, len - rank),
             Side::Left => self.clone_separators(0, rank),
@@ -598,11 +586,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
             // up holding the result doesn't matter, but they trade places only after every
             // clone, so a panic leaves them where they were.
             let swap = other.len > self.len;
-            let (host, guest, side) = if swap {
-                (&*other, &*self, side.flip())
-            } else {
-                (&*self, &*other, side)
-            };
+            let (host, guest, side) = if swap { (&*other, &*self, side.flip()) } else { (&*self, &*other, side) };
             let clones = host.clone_for_join(guest, side);
             if swap {
                 core::mem::swap(self, other);
@@ -657,12 +641,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
             }
             _ => None,
         };
-        JoinClones {
-            height,
-            join_separator,
-            separators,
-            leaf_separator,
-        }
+        JoinClones { height, join_separator, separators, leaf_separator }
     }
 
     /// Attaches `subtree` (built in this tree's arenas, holding keys wholly on `side` of this
@@ -692,10 +671,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
         for _ in 0..height - subtree.height - 1 {
             let internal = self.nodes.get(node).as_internal();
             let child_index = side.edge(internal.child_count());
-            path.push(PathElement {
-                node,
-                child_index,
-            });
+            path.push(PathElement { node, child_index });
             node = internal.child(child_index);
         }
         self.adjust_sizes_along_path(&path, |size| size + subtree.len);
@@ -726,11 +702,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
         self.root = Some(left);
         let leaves = matches!(self.nodes.get(left), Node::Leaf(_));
         let (left_fill, right_fill) = (self.nodes.get(left).fill(), self.nodes.get(right).fill());
-        let (max, min) = if leaves {
-            (MAX_KEYS, MIN_LEAF_KEYS)
-        } else {
-            (MAX_CHILDREN, MIN_CHILDREN + 1)
-        };
+        let (max, min) = if leaves { (MAX_KEYS, MIN_LEAF_KEYS) } else { (MAX_CHILDREN, MIN_CHILDREN + 1) };
 
         if left_fill + right_fill <= max {
             debug_assert!(leaf_separator.is_none(), "`join_roots()` - merging needs no separator");

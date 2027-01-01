@@ -20,11 +20,7 @@ fn map() -> OSBTreeMap<u32, u32> {
 fn alternate<I: DoubleEndedIterator>(mut iter: I) -> Vec<I::Item> {
     let mut out = Vec::new();
     loop {
-        let item = if out.len() % 2 == 0 {
-            iter.next()
-        } else {
-            iter.next_back()
-        };
+        let item = if out.len() % 2 == 0 { iter.next() } else { iter.next_back() };
         match item {
             Some(item) => out.push(item),
             None => return out,

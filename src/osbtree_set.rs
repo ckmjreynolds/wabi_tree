@@ -251,27 +251,15 @@ pub struct ExtractIf<'a, T, R, F> {
 
 #[derive(Debug)]
 enum DifferenceInner<'a, T: 'a> {
-    Stitch {
-        self_iter: Iter<'a, T>,
-        other_iter: Peekable<Iter<'a, T>>,
-    },
-    Search {
-        self_iter: Iter<'a, T>,
-        other_set: &'a OSBTreeSet<T>,
-    },
+    Stitch { self_iter: Iter<'a, T>, other_iter: Peekable<Iter<'a, T>> },
+    Search { self_iter: Iter<'a, T>, other_set: &'a OSBTreeSet<T> },
     Iterate(Iter<'a, T>),
 }
 
 #[derive(Debug)]
 enum IntersectionInner<'a, T: 'a> {
-    Stitch {
-        a: Iter<'a, T>,
-        b: Iter<'a, T>,
-    },
-    Search {
-        small_iter: Iter<'a, T>,
-        large_set: &'a OSBTreeSet<T>,
-    },
+    Stitch { a: Iter<'a, T>, b: Iter<'a, T> },
+    Search { small_iter: Iter<'a, T>, large_set: &'a OSBTreeSet<T> },
     Answer(Option<&'a T>),
 }
 
@@ -295,11 +283,7 @@ where
     I::Item: Clone,
 {
     fn clone(&self) -> Self {
-        MergeIterInner {
-            a: self.a.clone(),
-            b: self.b.clone(),
-            peeked: self.peeked.clone(),
-        }
+        MergeIterInner { a: self.a.clone(), b: self.b.clone(), peeked: self.peeked.clone() }
     }
 }
 
@@ -315,11 +299,7 @@ where
 
 impl<I: Iterator> MergeIterInner<I> {
     fn new(a: I, b: I) -> Self {
-        MergeIterInner {
-            a,
-            b,
-            peeked: None,
-        }
+        MergeIterInner { a, b, peeked: None }
     }
 
     /// Returns the next pair of items from both iterators based on comparison.
@@ -385,9 +365,7 @@ impl<T> OSBTreeSet<T> {
     /// O(1)
     #[must_use]
     pub const fn new() -> OSBTreeSet<T> {
-        OSBTreeSet {
-            map: OSBTreeMap::new(),
-        }
+        OSBTreeSet { map: OSBTreeMap::new() }
     }
 
     /// Constructs a double-ended iterator over a sub-range of elements in the set.
@@ -427,9 +405,7 @@ impl<T> OSBTreeSet<T> {
         T: Borrow<K> + Ord + Clone,
         R: RangeBounds<K>,
     {
-        Range {
-            inner: self.map.range(range),
-        }
+        Range { inner: self.map.range(range) }
     }
 
     /// Visits the elements representing the difference,
@@ -464,16 +440,12 @@ impl<T> OSBTreeSet<T> {
         let (Some(self_min), Some(self_max), Some(other_min), Some(other_max)) =
             (self.first(), self.last(), other.first(), other.last())
         else {
-            return Difference {
-                inner: DifferenceInner::Iterate(self.iter()),
-            };
+            return Difference { inner: DifferenceInner::Iterate(self.iter()) };
         };
 
         // Check for disjoint sets
         if self_max < other_min || other_max < self_min {
-            return Difference {
-                inner: DifferenceInner::Iterate(self.iter()),
-            };
+            return Difference { inner: DifferenceInner::Iterate(self.iter()) };
         }
 
         // Choose algorithm based on size difference
@@ -482,19 +454,11 @@ impl<T> OSBTreeSet<T> {
 
         if other_len > self_len.saturating_mul(ITER_PERFORMANCE_TIPPING_SIZE_DIFF) {
             // other is much larger, iterate self and search in other
-            Difference {
-                inner: DifferenceInner::Search {
-                    self_iter: self.iter(),
-                    other_set: other,
-                },
-            }
+            Difference { inner: DifferenceInner::Search { self_iter: self.iter(), other_set: other } }
         } else {
             // similar sizes or self is larger, stitch iterate both
             Difference {
-                inner: DifferenceInner::Stitch {
-                    self_iter: self.iter(),
-                    other_iter: other.iter().peekable(),
-                },
+                inner: DifferenceInner::Stitch { self_iter: self.iter(), other_iter: other.iter().peekable() },
             }
         }
     }
@@ -530,9 +494,7 @@ impl<T> OSBTreeSet<T> {
     where
         T: Ord,
     {
-        SymmetricDifference {
-            inner: MergeIterInner::new(self.iter(), other.iter()),
-        }
+        SymmetricDifference { inner: MergeIterInner::new(self.iter(), other.iter()) }
     }
 
     /// Visits the elements representing the intersection,
@@ -571,16 +533,12 @@ impl<T> OSBTreeSet<T> {
         let (Some(self_min), Some(self_max), Some(other_min), Some(other_max)) =
             (self.first(), self.last(), other.first(), other.last())
         else {
-            return Intersection {
-                inner: IntersectionInner::Answer(None),
-            };
+            return Intersection { inner: IntersectionInner::Answer(None) };
         };
 
         // Check for disjoint sets
         if self_max < other_min || other_max < self_min {
-            return Intersection {
-                inner: IntersectionInner::Answer(None),
-            };
+            return Intersection { inner: IntersectionInner::Answer(None) };
         }
 
         // Choose algorithm based on size difference
@@ -589,28 +547,13 @@ impl<T> OSBTreeSet<T> {
 
         if self_len > other_len.saturating_mul(ITER_PERFORMANCE_TIPPING_SIZE_DIFF) {
             // self is much larger, iterate other and search in self
-            Intersection {
-                inner: IntersectionInner::Search {
-                    small_iter: other.iter(),
-                    large_set: self,
-                },
-            }
+            Intersection { inner: IntersectionInner::Search { small_iter: other.iter(), large_set: self } }
         } else if other_len > self_len.saturating_mul(ITER_PERFORMANCE_TIPPING_SIZE_DIFF) {
             // other is much larger, iterate self and search in other
-            Intersection {
-                inner: IntersectionInner::Search {
-                    small_iter: self.iter(),
-                    large_set: other,
-                },
-            }
+            Intersection { inner: IntersectionInner::Search { small_iter: self.iter(), large_set: other } }
         } else {
             // similar sizes, stitch iterate both
-            Intersection {
-                inner: IntersectionInner::Stitch {
-                    a: self.iter(),
-                    b: other.iter(),
-                },
-            }
+            Intersection { inner: IntersectionInner::Stitch { a: self.iter(), b: other.iter() } }
         }
     }
 
@@ -642,9 +585,7 @@ impl<T> OSBTreeSet<T> {
     where
         T: Ord,
     {
-        Union {
-            inner: MergeIterInner::new(self.iter(), other.iter()),
-        }
+        Union { inner: MergeIterInner::new(self.iter(), other.iter()) }
     }
 
     /// Clears the set, removing all elements.
@@ -1198,9 +1139,7 @@ impl<T> OSBTreeSet<T> {
     where
         T: Borrow<Q> + Clone + Ord,
     {
-        OSBTreeSet {
-            map: self.map.split_off(value),
-        }
+        OSBTreeSet { map: self.map.split_off(value) }
     }
 
     /// Creates an iterator that visits elements in the specified range in ascending order
@@ -1248,10 +1187,7 @@ impl<T> OSBTreeSet<T> {
         R: RangeBounds<T>,
         F: FnMut(&T) -> bool,
     {
-        ExtractIf {
-            pred,
-            inner: self.map.extract_if_inner(range),
-        }
+        ExtractIf { pred, inner: self.map.extract_if_inner(range) }
     }
 
     /// Gets an iterator over the values in the set, in sorted order.
@@ -1278,9 +1214,7 @@ impl<T> OSBTreeSet<T> {
     ///
     /// O(1) to create the iterator; O(1) per iteration step via linked leaves.
     pub fn iter(&self) -> Iter<'_, T> {
-        Iter {
-            inner: self.map.keys(),
-        }
+        Iter { inner: self.map.keys() }
     }
 
     /// Returns the number of elements in the set.
@@ -1354,9 +1288,7 @@ impl<T: Ord> Ord for OSBTreeSet<T> {
 
 impl<T: Clone + Ord> Clone for OSBTreeSet<T> {
     fn clone(&self) -> Self {
-        OSBTreeSet {
-            map: self.map.clone(),
-        }
+        OSBTreeSet { map: self.map.clone() }
     }
 }
 
@@ -1383,9 +1315,7 @@ impl<T: Ord + Clone> FromIterator<T> for OSBTreeSet<T> {
     /// O(n log n) to sort the elements, then O(n) to build the tree. Input already in order
     /// sorts in O(n).
     fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self {
-        OSBTreeSet {
-            map: iter.into_iter().map(|value| (value, ())).collect(),
-        }
+        OSBTreeSet { map: iter.into_iter().map(|value| (value, ())).collect() }
     }
 }
 
@@ -1508,9 +1438,7 @@ impl<T: Clone + Ord> IntoIterator for OSBTreeSet<T> {
     /// assert_eq!(v, [1, 2, 3, 4]);
     /// ```
     fn into_iter(self) -> IntoIter<T> {
-        IntoIter {
-            inner: self.map.into_keys(),
-        }
+        IntoIter { inner: self.map.into_keys() }
     }
 }
 
@@ -1531,9 +1459,7 @@ forward_iterator! {
 
 impl<T> Clone for Iter<'_, T> {
     fn clone(&self) -> Self {
-        Iter {
-            inner: self.inner.clone(),
-        }
+        Iter { inner: self.inner.clone() }
     }
 }
 
@@ -1552,9 +1478,7 @@ impl<T> Default for Iter<'_, T> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        Iter {
-            inner: Keys::default(),
-        }
+        Iter { inner: Keys::default() }
     }
 }
 
@@ -1579,9 +1503,7 @@ impl<T> Default for IntoIter<T> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        IntoIter {
-            inner: IntoKeys::default(),
-        }
+        IntoIter { inner: IntoKeys::default() }
     }
 }
 
@@ -1607,9 +1529,7 @@ forward_iterator! {
 
 impl<T> Clone for Range<'_, T> {
     fn clone(&self) -> Self {
-        Range {
-            inner: self.inner.clone(),
-        }
+        Range { inner: self.inner.clone() }
     }
 }
 
@@ -1622,9 +1542,7 @@ impl<T> Default for Range<'_, T> {
     /// assert_eq!(iter.count(), 0);
     /// ```
     fn default() -> Self {
-        Range {
-            inner: MapRange::default(),
-        }
+        Range { inner: MapRange::default() }
     }
 }
 
@@ -1639,10 +1557,7 @@ impl<'a, T: Ord + Clone> Iterator for Difference<'a, T> {
 
     fn next(&mut self) -> Option<&'a T> {
         match &mut self.inner {
-            DifferenceInner::Stitch {
-                self_iter,
-                other_iter,
-            } => loop {
+            DifferenceInner::Stitch { self_iter, other_iter } => loop {
                 let self_next = self_iter.next()?;
                 loop {
                     match other_iter.peek() {
@@ -1660,10 +1575,7 @@ impl<'a, T: Ord + Clone> Iterator for Difference<'a, T> {
                     }
                 }
             },
-            DifferenceInner::Search {
-                self_iter,
-                other_set,
-            } => loop {
+            DifferenceInner::Search { self_iter, other_set } => loop {
                 let self_next = self_iter.next()?;
                 if !other_set.contains(self_next) {
                     return Some(self_next);
@@ -1675,20 +1587,14 @@ impl<'a, T: Ord + Clone> Iterator for Difference<'a, T> {
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         let (lower, upper) = match &self.inner {
-            DifferenceInner::Stitch {
-                self_iter,
-                other_iter,
-            } => {
+            DifferenceInner::Stitch { self_iter, other_iter } => {
                 // For Stitch, we can bound by self_len - other_len since we're
                 // merging two sorted iterators and at most other_len can be removed.
                 let self_len = self_iter.len();
                 let other_len = other_iter.len();
                 (self_len.saturating_sub(other_len), self_len)
             }
-            DifferenceInner::Search {
-                self_iter,
-                ..
-            } => {
+            DifferenceInner::Search { self_iter, .. } => {
                 // For Search, we can't know how many elements of self are in other,
                 // so lower bound is 0 (all could be in other).
                 (0, self_iter.len())
@@ -1713,20 +1619,12 @@ impl<T> Clone for Difference<'_, T> {
     fn clone(&self) -> Self {
         Difference {
             inner: match &self.inner {
-                DifferenceInner::Stitch {
-                    self_iter,
-                    other_iter,
-                } => DifferenceInner::Stitch {
-                    self_iter: self_iter.clone(),
-                    other_iter: other_iter.clone(),
-                },
-                DifferenceInner::Search {
-                    self_iter,
-                    other_set,
-                } => DifferenceInner::Search {
-                    self_iter: self_iter.clone(),
-                    other_set,
-                },
+                DifferenceInner::Stitch { self_iter, other_iter } => {
+                    DifferenceInner::Stitch { self_iter: self_iter.clone(), other_iter: other_iter.clone() }
+                }
+                DifferenceInner::Search { self_iter, other_set } => {
+                    DifferenceInner::Search { self_iter: self_iter.clone(), other_set }
+                }
                 DifferenceInner::Iterate(iter) => DifferenceInner::Iterate(iter.clone()),
             },
         }
@@ -1770,9 +1668,7 @@ impl<T: Ord> FusedIterator for SymmetricDifference<'_, T> {}
 
 impl<T> Clone for SymmetricDifference<'_, T> {
     fn clone(&self) -> Self {
-        SymmetricDifference {
-            inner: self.inner.clone(),
-        }
+        SymmetricDifference { inner: self.inner.clone() }
     }
 }
 
@@ -1787,10 +1683,7 @@ impl<'a, T: Ord + Clone> Iterator for Intersection<'a, T> {
 
     fn next(&mut self) -> Option<&'a T> {
         match &mut self.inner {
-            IntersectionInner::Stitch {
-                a,
-                b,
-            } => {
+            IntersectionInner::Stitch { a, b } => {
                 let mut a_next = a.next()?;
                 let mut b_next = b.next()?;
                 loop {
@@ -1801,10 +1694,7 @@ impl<'a, T: Ord + Clone> Iterator for Intersection<'a, T> {
                     }
                 }
             }
-            IntersectionInner::Search {
-                small_iter,
-                large_set,
-            } => loop {
+            IntersectionInner::Search { small_iter, large_set } => loop {
                 let small_next = small_iter.next()?;
                 if large_set.contains(small_next) {
                     return Some(small_next);
@@ -1816,14 +1706,8 @@ impl<'a, T: Ord + Clone> Iterator for Intersection<'a, T> {
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         match &self.inner {
-            IntersectionInner::Stitch {
-                a,
-                b,
-            } => (0, Some(min(a.len(), b.len()))),
-            IntersectionInner::Search {
-                small_iter,
-                ..
-            } => (0, Some(small_iter.len())),
+            IntersectionInner::Stitch { a, b } => (0, Some(min(a.len(), b.len()))),
+            IntersectionInner::Search { small_iter, .. } => (0, Some(small_iter.len())),
             IntersectionInner::Answer(Some(_)) => (1, Some(1)),
             IntersectionInner::Answer(None) => (0, Some(0)),
         }
@@ -1840,20 +1724,10 @@ impl<T> Clone for Intersection<'_, T> {
     fn clone(&self) -> Self {
         Intersection {
             inner: match &self.inner {
-                IntersectionInner::Stitch {
-                    a,
-                    b,
-                } => IntersectionInner::Stitch {
-                    a: a.clone(),
-                    b: b.clone(),
-                },
-                IntersectionInner::Search {
-                    small_iter,
-                    large_set,
-                } => IntersectionInner::Search {
-                    small_iter: small_iter.clone(),
-                    large_set,
-                },
+                IntersectionInner::Stitch { a, b } => IntersectionInner::Stitch { a: a.clone(), b: b.clone() },
+                IntersectionInner::Search { small_iter, large_set } => {
+                    IntersectionInner::Search { small_iter: small_iter.clone(), large_set }
+                }
                 IntersectionInner::Answer(answer) => IntersectionInner::Answer(*answer),
             },
         }
@@ -1892,9 +1766,7 @@ impl<T: Ord> FusedIterator for Union<'_, T> {}
 
 impl<T> Clone for Union<'_, T> {
     fn clone(&self) -> Self {
-        Union {
-            inner: self.inner.clone(),
-        }
+        Union { inner: self.inner.clone() }
     }
 }
 
@@ -1946,9 +1818,7 @@ mod tests {
         let set: OSBTreeSet<i32> = [1].into_iter().collect();
         let value = set.first().expect("set contains one value");
 
-        let mut intersection = Intersection {
-            inner: IntersectionInner::Answer(Some(value)),
-        };
+        let mut intersection = Intersection { inner: IntersectionInner::Answer(Some(value)) };
         assert_eq!(intersection.size_hint(), (1, Some(1)));
         assert_eq!(intersection.next(), Some(&1));
         assert_eq!(intersection.next(), None);

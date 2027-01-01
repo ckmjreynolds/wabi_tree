@@ -20,9 +20,7 @@ impl<K, V> OSBTreeMap<K, V> {
     /// O(capacity) for memory allocation.
     #[must_use]
     pub fn with_capacity(capacity: usize) -> Self {
-        OSBTreeMap {
-            raw: RawOSBTreeMap::with_capacity(capacity),
-        }
+        OSBTreeMap { raw: RawOSBTreeMap::with_capacity(capacity) }
     }
 
     /// Returns the current capacity for the map.

@@ -1731,11 +1731,7 @@ mod flippable {
     impl Ord for Flippable {
         fn cmp(&self, other: &Self) -> Ordering {
             let ord = self.0.cmp(&other.0);
-            if FLIP.with(Cell::get) {
-                ord.reverse()
-            } else {
-                ord
-            }
+            if FLIP.with(Cell::get) { ord.reverse() } else { ord }
         }
     }
 }
