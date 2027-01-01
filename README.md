@@ -4,6 +4,7 @@
 [![Documentation](https://docs.rs/wabi_tree/badge.svg)](https://docs.rs/wabi_tree)
 [![CI](https://github.com/ckmjreynolds/wabi_tree/actions/workflows/ci.yml/badge.svg)](https://github.com/ckmjreynolds/wabi_tree/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/ckmjreynolds/wabi_tree/graph/badge.svg)](https://codecov.io/gh/ckmjreynolds/wabi_tree)
+[![CodSpeed Badge](https://img.shields.io/endpoint?url=https://app.codspeed.io/badge.json)](https://app.codspeed.io/ckmjreynolds/wabi_tree?utm_source=badge)
 [![License](https://img.shields.io/crates/l/wabi_tree.svg)](https://github.com/ckmjreynolds/wabi_tree#license)
 
 Order-statistic B-tree collections for Rust.

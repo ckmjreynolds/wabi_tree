@@ -33,6 +33,7 @@
 //! | `iter_terminals/OSBTreeMap/keys_last`      | 2.15 ms | 3.46 ns |
 //! | `iter_terminals/OSBTreeMap/range_count`    | 1.39 ms | 72.4 ns |
 
+#![expect(missing_docs, reason = "`criterion_group!` generates undocumented public functions")]
 #![expect(clippy::iter_skip_next, reason = "`skip(n).next()` is the call pattern from issue #18 being measured")]
 #![expect(clippy::cast_possible_wrap, reason = "benchmark sizes and keys are far below `i64::MAX`")]
 

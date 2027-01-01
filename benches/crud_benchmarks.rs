@@ -1,4 +1,5 @@
 //! Map and set benchmarks against `BTreeMap` and `BTreeSet`: insert, lookup, removal, bulk building and set operations.
+#![expect(missing_docs, reason = "`criterion_group!` generates undocumented public functions")]
 #![expect(clippy::cast_possible_wrap, reason = "benchmark sizes and keys are far below `i64::MAX`")]
 
 use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};

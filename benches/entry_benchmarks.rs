@@ -4,6 +4,7 @@
 //! restored, untimed, after each chunk. Present keys are even codes and absent keys odd codes, so
 //! a miss is always a miss. Comparing `entry` against `direct` on the same map shows the cost of
 //! the entry API's extra walk from the root.
+#![expect(missing_docs, reason = "`criterion_group!` generates undocumented public functions")]
 #![expect(
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation,

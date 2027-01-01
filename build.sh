@@ -6,8 +6,8 @@
 #   ./build.sh <step>...   just those steps, in order
 #
 # Steps: outdated fmt lint features doc msrv test [toolchain] release miri_stacked miri_tree cov deny
-# package bench
-# (`test` and `bench` are not part of `all`. `test` takes a toolchain, so run it on its own.)
+# package bench codspeed
+# (`test`, `bench` and `codspeed` are not part of `all`. `test` takes a toolchain, so run it on its own.)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -124,6 +124,13 @@ step_package() {
 # Local Criterion benchmarks. Too slow and noisy for `all`.
 step_bench() {
   cargo +stable bench --locked
+}
+
+# CI only: build the benches for CodSpeed's simulation instrument; CodSpeedHQ/action then runs them.
+# The mode must match the action's `mode` input. Only `crud_benchmarks`: CodSpeed skips `entry_benchmarks`, which time
+# themselves with `iter_custom`, and the million-element trees of `iter_benchmarks` are slow to simulate.
+step_codspeed() {
+  cargo +stable codspeed build --locked --bench crud_benchmarks -m simulation
 }
 
 # `cov` doubles as the local test run, so `all` does not also run `test`.
