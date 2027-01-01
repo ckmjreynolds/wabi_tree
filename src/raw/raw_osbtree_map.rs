@@ -108,10 +108,7 @@ pub(crate) struct Span {
 /// starts without them rather than allocating copies.
 impl Clone for Span {
     fn clone(&self) -> Self {
-        Span {
-            fingers: None,
-            ..*self
-        }
+        Span { fingers: None, ..*self }
     }
 }
 
@@ -513,11 +510,7 @@ impl<K, V> RawOSBTreeMap<K, V> {
         } else {
             let root = unsafe { core::ptr::addr_of!((*ptr).root).read() };
             let len = unsafe { core::ptr::addr_of!((*ptr).len).read() };
-            let level = FingerLevel {
-                node: root.expect("seek: tree is empty"),
-                start_rank: 0,
-                end_rank: len,
-            };
+            let level = FingerLevel { node: root.expect("seek: tree is empty"), start_rank: 0, end_rank: len };
             finger.push(level);
             level
         };
@@ -655,10 +648,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     ) -> Handle {
         self.descend(root, |node, internal| {
             let child_index = pick(internal);
-            path.push(PathElement {
-                node,
-                child_index,
-            });
+            path.push(PathElement { node, child_index });
             child_index
         })
     }
@@ -1132,11 +1122,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     /// Returns the position of the element after the one at `(leaf_handle, idx)`, if any.
     pub(crate) fn position_after(&self, leaf_handle: Handle, idx: usize) -> Option<(Handle, usize)> {
         let leaf = self.nodes.get(leaf_handle).as_leaf();
-        if idx + 1 < leaf.key_count() {
-            Some((leaf_handle, idx + 1))
-        } else {
-            leaf.next().map(|next| (next, 0))
-        }
+        if idx + 1 < leaf.key_count() { Some((leaf_handle, idx + 1)) } else { leaf.next().map(|next| (next, 0)) }
     }
 
     /// Removes and returns the first key-value pair.
@@ -1207,10 +1193,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     /// Rebalances a node, leaf or internal, that a removal left underfull: borrows from a
     /// sibling that can spare an entry, or else merges with one.
     fn rebalance(&mut self, node_handle: Handle, path: &mut Path) {
-        let &PathElement {
-            node: parent_handle,
-            child_index: child_idx,
-        } = path.last().unwrap();
+        let &PathElement { node: parent_handle, child_index: child_idx } = path.last().unwrap();
         let parent = self.nodes.get(parent_handle).as_internal();
         let is_leaf = matches!(self.nodes.get(node_handle), Node::Leaf(_));
         let left = (child_idx > 0).then(|| parent.child(child_idx - 1));
@@ -1782,11 +1765,7 @@ mod tests {
                 Node::Internal(internal) => {
                     // A non-root internal node is at least half full; an internal root has at
                     // least two children.
-                    let min_children = if depth == 0 {
-                        2
-                    } else {
-                        MIN_CHILDREN
-                    };
+                    let min_children = if depth == 0 { 2 } else { MIN_CHILDREN };
                     if internal.child_count() < min_children {
                         errors.push(alloc::format!(
                             "Underfull internal node at handle {:?}: {} children, minimum {}",
@@ -1887,11 +1866,7 @@ mod tests {
             // Check forward chain
             for i in 0..all_leaves.len() {
                 let leaf = self.nodes.get(all_leaves[i]).as_leaf();
-                let expected_next = if i + 1 < all_leaves.len() {
-                    Some(all_leaves[i + 1])
-                } else {
-                    None
-                };
+                let expected_next = if i + 1 < all_leaves.len() { Some(all_leaves[i + 1]) } else { None };
                 if leaf.next() != expected_next {
                     errors.push(alloc::format!(
                         "Leaf chain next mismatch at index {}: expected {:?}, got {:?}",
@@ -1905,11 +1880,7 @@ mod tests {
             // Check backward chain
             for i in 0..all_leaves.len() {
                 let leaf = self.nodes.get(all_leaves[i]).as_leaf();
-                let expected_prev = if i > 0 {
-                    Some(all_leaves[i - 1])
-                } else {
-                    None
-                };
+                let expected_prev = if i > 0 { Some(all_leaves[i - 1]) } else { None };
                 if leaf.prev() != expected_prev {
                     errors.push(alloc::format!(
                         "Leaf chain prev mismatch at index {}: expected {:?}, got {:?}",
@@ -2456,10 +2427,7 @@ mod tests {
         // Exercise the early return when the leaf is empty but the path is non-empty.
         let root = tree.root().expect("root exists");
         let mut synthetic_path: Path = SmallVec::new();
-        synthetic_path.push(PathElement {
-            node: root,
-            child_index: 0,
-        });
+        synthetic_path.push(PathElement { node: root, child_index: 0 });
         tree.update_separators_after_remove(mid, 0, &synthetic_path);
     }
 
@@ -2480,10 +2448,7 @@ mod tests {
         assert!(matches!(tree.node(first_child), Node::Leaf(_)));
 
         let mut path: Path = SmallVec::new();
-        path.push(PathElement {
-            node: root,
-            child_index: 0,
-        });
+        path.push(PathElement { node: root, child_index: 0 });
         tree.refresh_sizes(&path);
 
         tree.validate_invariants();
@@ -2656,18 +2621,9 @@ mod tests {
 
         // Use a duplicate bottom element so the remaining path includes an internal whose child is a leaf.
         let mut path: Path = SmallVec::new();
-        path.push(PathElement {
-            node: root_handle,
-            child_index: 0,
-        });
-        path.push(PathElement {
-            node: bottom_handle,
-            child_index: 0,
-        });
-        path.push(PathElement {
-            node: bottom_handle,
-            child_index: 0,
-        });
+        path.push(PathElement { node: root_handle, child_index: 0 });
+        path.push(PathElement { node: bottom_handle, child_index: 0 });
+        path.push(PathElement { node: bottom_handle, child_index: 0 });
 
         tree.nodes.get_mut(bottom_handle).as_internal_mut().remove_child(1);
         tree.propagate_merge(&mut path, 1);

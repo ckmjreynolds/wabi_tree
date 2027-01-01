@@ -412,12 +412,7 @@ impl<'a, K: Ord + Clone, V> VacantEntry<'a, K, V> {
             None => self.tree.insert_with_position(self.key, value).0,
         };
         // Inserting consumed the recorded path.
-        OccupiedEntry {
-            leaf_handle,
-            index,
-            path: EntryPath::Search,
-            tree: self.tree,
-        }
+        OccupiedEntry { leaf_handle, index, path: EntryPath::Search, tree: self.tree }
     }
 }
 

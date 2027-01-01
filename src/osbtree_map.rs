@@ -518,9 +518,7 @@ impl<K, V> OSBTreeMap<K, V> {
     /// ```
     #[must_use]
     pub const fn new() -> OSBTreeMap<K, V> {
-        OSBTreeMap {
-            raw: RawOSBTreeMap::new(),
-        }
+        OSBTreeMap { raw: RawOSBTreeMap::new() }
     }
 
     /// Clears the map, removing all elements.
@@ -689,12 +687,7 @@ impl<K, V> OSBTreeMap<K, V> {
         K: Ord + Clone,
     {
         let (leaf_handle, index) = self.raw.first_position()?;
-        Some(OccupiedEntry {
-            leaf_handle,
-            index,
-            path: EntryPath::First,
-            tree: &mut self.raw,
-        })
+        Some(OccupiedEntry { leaf_handle, index, path: EntryPath::First, tree: &mut self.raw })
     }
 
     /// Removes and returns the first element in the map.
@@ -780,12 +773,7 @@ impl<K, V> OSBTreeMap<K, V> {
         K: Ord + Clone,
     {
         let (leaf_handle, index) = self.raw.last_position()?;
-        Some(OccupiedEntry {
-            leaf_handle,
-            index,
-            path: EntryPath::Last,
-            tree: &mut self.raw,
-        })
+        Some(OccupiedEntry { leaf_handle, index, path: EntryPath::Last, tree: &mut self.raw })
     }
 
     /// Removes and returns the last element in the map.
@@ -1080,9 +1068,7 @@ impl<K, V> OSBTreeMap<K, V> {
         R: RangeBounds<T>,
     {
         validate_range_bounds(&range);
-        Range {
-            inner: Iter::from_cursor(&raw const self.raw, self.raw.range_cursor(&range)),
-        }
+        Range { inner: Iter::from_cursor(&raw const self.raw, self.raw.range_cursor(&range)) }
     }
 
     /// Constructs a mutable double-ended iterator over a sub-range of elements in the map.
@@ -1123,9 +1109,7 @@ impl<K, V> OSBTreeMap<K, V> {
     {
         validate_range_bounds(&range);
         let cursor = self.raw.range_cursor(&range);
-        RangeMut {
-            inner: IterMut::from_cursor(&raw mut self.raw, cursor),
-        }
+        RangeMut { inner: IterMut::from_cursor(&raw mut self.raw, cursor) }
     }
 
     /// Gets the given key's corresponding entry in the map for in-place manipulation.
@@ -1155,17 +1139,10 @@ impl<K, V> OSBTreeMap<K, V> {
         K: Ord + Clone,
     {
         match self.raw.search_recording_path(&key) {
-            Ok((leaf_handle, index)) => Entry::Occupied(OccupiedEntry {
-                leaf_handle,
-                index,
-                path: EntryPath::Recorded,
-                tree: &mut self.raw,
-            }),
-            Err(position) => Entry::Vacant(VacantEntry {
-                key,
-                position,
-                tree: &mut self.raw,
-            }),
+            Ok((leaf_handle, index)) => {
+                Entry::Occupied(OccupiedEntry { leaf_handle, index, path: EntryPath::Recorded, tree: &mut self.raw })
+            }
+            Err(position) => Entry::Vacant(VacantEntry { key, position, tree: &mut self.raw }),
         }
     }
 
@@ -1207,9 +1184,7 @@ impl<K, V> OSBTreeMap<K, V> {
     where
         K: Borrow<Q> + Clone + Ord,
     {
-        OSBTreeMap {
-            raw: self.raw.split_off(key),
-        }
+        OSBTreeMap { raw: self.raw.split_off(key) }
     }
 
     /// Creates an iterator that visits elements (key-value pairs) in the specified range in
@@ -1261,10 +1236,7 @@ impl<K, V> OSBTreeMap<K, V> {
         R: RangeBounds<K>,
         F: FnMut(&K, &mut V) -> bool,
     {
-        ExtractIf {
-            pred,
-            inner: self.extract_if_inner(range),
-        }
+        ExtractIf { pred, inner: self.extract_if_inner(range) }
     }
 
     /// Inserts `key` with `value`, unless an equal key is present: then `key` takes the stored
@@ -1313,11 +1285,7 @@ impl<K, V> OSBTreeMap<K, V> {
     ///
     /// O(n) to create the iterator (drains all elements); iteration is O(1) per element.
     pub fn into_keys(mut self) -> IntoKeys<K, V> {
-        IntoKeys {
-            inner: IntoIter {
-                inner: self.raw.drain_to_vec().into_iter(),
-            },
-        }
+        IntoKeys { inner: IntoIter { inner: self.raw.drain_to_vec().into_iter() } }
     }
 
     /// Creates a consuming iterator visiting all the values, in order by key.
@@ -1341,11 +1309,7 @@ impl<K, V> OSBTreeMap<K, V> {
     ///
     /// O(n) to create the iterator (drains all elements); iteration is O(1) per element.
     pub fn into_values(mut self) -> IntoValues<K, V> {
-        IntoValues {
-            inner: IntoIter {
-                inner: self.raw.drain_to_vec().into_iter(),
-            },
-        }
+        IntoValues { inner: IntoIter { inner: self.raw.drain_to_vec().into_iter() } }
     }
 
     /// Gets an iterator over the entries of the map, sorted by key.
@@ -1423,9 +1387,7 @@ impl<K, V> OSBTreeMap<K, V> {
     ///
     /// O(1) to create the iterator; each iteration step is O(1) amortized.
     pub fn keys(&self) -> Keys<'_, K, V> {
-        Keys {
-            inner: self.iter(),
-        }
+        Keys { inner: self.iter() }
     }
 
     /// Gets an iterator over the values of the map, in order by key.
@@ -1447,9 +1409,7 @@ impl<K, V> OSBTreeMap<K, V> {
     ///
     /// O(1) to create the iterator; each iteration step is O(1) amortized.
     pub fn values(&self) -> Values<'_, K, V> {
-        Values {
-            inner: self.iter(),
-        }
+        Values { inner: self.iter() }
     }
 
     /// Gets a mutable iterator over the values of the map, in order by key.
@@ -1476,9 +1436,7 @@ impl<K, V> OSBTreeMap<K, V> {
     ///
     /// O(1) to create the iterator; each iteration step is O(1) amortized.
     pub fn values_mut(&mut self) -> ValuesMut<'_, K, V> {
-        ValuesMut {
-            inner: self.iter_mut(),
-        }
+        ValuesMut { inner: self.iter_mut() }
     }
 
     /// Returns the number of elements in the map.
@@ -1526,9 +1484,7 @@ impl<K, V> OSBTreeMap<K, V> {
 
 impl<K: Clone + Ord, V: Clone> Clone for OSBTreeMap<K, V> {
     fn clone(&self) -> Self {
-        OSBTreeMap {
-            raw: self.raw.clone(),
-        }
+        OSBTreeMap { raw: self.raw.clone() }
     }
 }
 
@@ -1596,9 +1552,7 @@ impl<K: Ord + Clone, V> FromIterator<(K, V)> for OSBTreeMap<K, V> {
             }
             duplicate
         });
-        OSBTreeMap {
-            raw: RawOSBTreeMap::from_sorted_iter(entries),
-        }
+        OSBTreeMap { raw: RawOSBTreeMap::from_sorted_iter(entries) }
     }
 }
 
@@ -1654,9 +1608,7 @@ impl<K: Clone + Ord, V> IntoIterator for OSBTreeMap<K, V> {
     /// ```
     fn into_iter(mut self) -> IntoIter<K, V> {
         let entries = self.raw.drain_to_vec();
-        IntoIter {
-            inner: entries.into_iter(),
-        }
+        IntoIter { inner: entries.into_iter() }
     }
 }
 
@@ -1681,11 +1633,7 @@ impl<K: Ord + Clone, V, const N: usize> From<[(K, V); N]> for OSBTreeMap<K, V> {
 impl<'a, K: 'a, V: 'a> Iter<'a, K, V> {
     /// Creates an iterator over the elements `cursor` resolved in `tree`.
     fn from_cursor(tree: *const RawOSBTreeMap<K, V>, cursor: RangeCursor) -> Self {
-        Iter {
-            tree,
-            span: Span::new(cursor),
-            _marker: PhantomData,
-        }
+        Iter { tree, span: Span::new(cursor), _marker: PhantomData }
     }
 
     /// Returns the entry at `(leaf, index)`, a position the span has just popped.
@@ -1760,22 +1708,14 @@ impl<'a, K: 'a, V: 'a> Default for Iter<'a, K, V> {
 
 impl<K, V> Clone for Iter<'_, K, V> {
     fn clone(&self) -> Self {
-        Iter {
-            tree: self.tree,
-            span: self.span.clone(),
-            _marker: PhantomData,
-        }
+        Iter { tree: self.tree, span: self.span.clone(), _marker: PhantomData }
     }
 }
 
 impl<'a, K: 'a, V: 'a> IterMut<'a, K, V> {
     /// Creates an iterator over the elements `cursor` resolved in `tree`.
     fn from_cursor(tree: *mut RawOSBTreeMap<K, V>, cursor: RangeCursor) -> Self {
-        IterMut {
-            tree,
-            span: Span::new(cursor),
-            _marker: PhantomData,
-        }
+        IterMut { tree, span: Span::new(cursor), _marker: PhantomData }
     }
 
     /// Returns the entry at `(leaf, index)`, a position the span has just popped.
@@ -1876,9 +1816,7 @@ impl<K, V> Default for IntoIter<K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        IntoIter {
-            inner: alloc::vec::Vec::new().into_iter(),
-        }
+        IntoIter { inner: alloc::vec::Vec::new().into_iter() }
     }
 }
 
@@ -1904,17 +1842,13 @@ impl<K, V> Default for Keys<'_, K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        Keys {
-            inner: Iter::default(),
-        }
+        Keys { inner: Iter::default() }
     }
 }
 
 impl<K, V> Clone for Keys<'_, K, V> {
     fn clone(&self) -> Self {
-        Keys {
-            inner: self.inner.clone(),
-        }
+        Keys { inner: self.inner.clone() }
     }
 }
 
@@ -1926,9 +1860,7 @@ forward_iterator! {
 
 impl<K, V> Clone for Values<'_, K, V> {
     fn clone(&self) -> Self {
-        Values {
-            inner: self.inner.clone(),
-        }
+        Values { inner: self.inner.clone() }
     }
 }
 
@@ -1941,9 +1873,7 @@ impl<K, V> Default for Values<'_, K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        Values {
-            inner: Iter::default(),
-        }
+        Values { inner: Iter::default() }
     }
 }
 
@@ -1974,9 +1904,7 @@ impl<K, V> Default for ValuesMut<'_, K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        ValuesMut {
-            inner: IterMut::default(),
-        }
+        ValuesMut { inner: IterMut::default() }
     }
 }
 
@@ -2002,9 +1930,7 @@ impl<K, V> Default for IntoKeys<K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        IntoKeys {
-            inner: IntoIter::default(),
-        }
+        IntoKeys { inner: IntoIter::default() }
     }
 }
 
@@ -2029,9 +1955,7 @@ impl<K, V> Default for IntoValues<K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        IntoValues {
-            inner: IntoIter::default(),
-        }
+        IntoValues { inner: IntoIter::default() }
     }
 }
 
@@ -2056,17 +1980,13 @@ impl<K, V> Default for Range<'_, K, V> {
     /// assert_eq!(iter.count(), 0);
     /// ```
     fn default() -> Self {
-        Range {
-            inner: Iter::default(),
-        }
+        Range { inner: Iter::default() }
     }
 }
 
 impl<K, V> Clone for Range<'_, K, V> {
     fn clone(&self) -> Self {
-        Range {
-            inner: self.inner.clone(),
-        }
+        Range { inner: self.inner.clone() }
     }
 }
 
@@ -2091,9 +2011,7 @@ impl<K, V> Default for RangeMut<'_, K, V> {
     /// assert_eq!(iter.count(), 0);
     /// ```
     fn default() -> Self {
-        RangeMut {
-            inner: IterMut::default(),
-        }
+        RangeMut { inner: IterMut::default() }
     }
 }
 

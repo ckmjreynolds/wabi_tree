@@ -1931,9 +1931,7 @@ mod drop_tests {
 
     impl Droppable {
         fn new(_id: i64, drop_count: Rc<Cell<i32>>) -> Self {
-            Self {
-                drop_count,
-            }
+            Self { drop_count }
         }
     }
 
@@ -2182,18 +2180,12 @@ mod key_identity_tests {
         let mut bt_map: BTreeMap<KeyWithPayload, i64> = BTreeMap::new();
 
         // Insert with payload "first"
-        let stored_key = KeyWithPayload {
-            id: 1,
-            payload: "stored".to_string(),
-        };
+        let stored_key = KeyWithPayload { id: 1, payload: "stored".to_string() };
         os_map.insert(stored_key.clone(), 100);
         bt_map.insert(stored_key.clone(), 100);
 
         // Lookup with different payload - should find the entry
-        let probe_key = KeyWithPayload {
-            id: 1,
-            payload: "probe".to_string(),
-        };
+        let probe_key = KeyWithPayload { id: 1, payload: "probe".to_string() };
 
         // get_key_value should return the STORED key, not the probe
         let (os_k, os_v) = os_map.get_key_value(&probe_key).unwrap();
@@ -2211,17 +2203,11 @@ mod key_identity_tests {
         let mut os_map: OSBTreeMap<KeyWithPayload, i64> = OSBTreeMap::new();
 
         // Insert with payload "stored"
-        let stored_key = KeyWithPayload {
-            id: 1,
-            payload: "stored".to_string(),
-        };
+        let stored_key = KeyWithPayload { id: 1, payload: "stored".to_string() };
         os_map.insert(stored_key, 100);
 
         // Create entry with different payload
-        let probe_key = KeyWithPayload {
-            id: 1,
-            payload: "probe".to_string(),
-        };
+        let probe_key = KeyWithPayload { id: 1, payload: "probe".to_string() };
         if let Entry::Occupied(o) = os_map.entry(probe_key) {
             // key() should return the STORED key, not the probe key
             // Note: This test documents expected behavior matching std::collections::BTreeMap
@@ -3159,14 +3145,8 @@ impl Ord for StrictEqKey {
 
 #[test]
 fn from_iter_dedups_by_ord_not_partial_eq() {
-    let first = StrictEqKey {
-        key: 1,
-        extra: 0,
-    };
-    let second = StrictEqKey {
-        key: 1,
-        extra: 1,
-    };
+    let first = StrictEqKey { key: 1, extra: 0 };
+    let second = StrictEqKey { key: 1, extra: 1 };
     let map: OSBTreeMap<_, _> = [(first, "a"), (second, "b")].into_iter().collect();
     assert_eq!(map.len(), 1);
     assert_eq!(map.iter().map(|(k, &v)| (k.extra, v)).collect::<Vec<_>>(), [(1, "b")]);
@@ -3349,11 +3329,7 @@ fn panicking_key_clone_during_split_off_leaves_map_unchanged() {
 fn panicking_key_clone_during_disjoint_append_leaves_both_maps_unchanged() {
     for (n, m, other_first) in [(5_000, 3_000, false), (3_000, 5_000, false), (5_000, 200, true), (100, 50, false)] {
         let offset = |first: bool| {
-            if first {
-                0
-            } else {
-                100_000
-            }
+            if first { 0 } else { 100_000 }
         };
         let mut map: OSBTreeMap<PanickyKey, u32> = OSBTreeMap::new();
         let mut other: OSBTreeMap<PanickyKey, u32> = OSBTreeMap::new();
@@ -3537,11 +3513,7 @@ impl PartialOrd for Fickle {
 impl Ord for Fickle {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         let ordering = self.0.cmp(&other.0);
-        if FICKLE_REVERSED.get() {
-            ordering.reverse()
-        } else {
-            ordering
-        }
+        if FICKLE_REVERSED.get() { ordering.reverse() } else { ordering }
     }
 }
 

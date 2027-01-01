@@ -118,12 +118,7 @@ impl<K: BenchKey, M: BenchMap<K>> Fixture<K, M> {
         for i in (1..sorted.len()).rev() {
             sorted.swap(i, (rng.next() % (i as u64 + 1)) as usize);
         }
-        Self {
-            map,
-            present: sorted,
-            cursor: 0,
-            rng,
-        }
+        Self { map, present: sorted, cursor: 0, rng }
     }
 
     fn chunk_len(&self, remaining: u64) -> usize {

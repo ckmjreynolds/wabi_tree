@@ -9,17 +9,11 @@ pub(crate) struct Arena<T> {
 
 impl<T> Arena<T> {
     pub(crate) const fn new() -> Self {
-        Self {
-            slots: Vec::new(),
-            free: Vec::new(),
-        }
+        Self { slots: Vec::new(), free: Vec::new() }
     }
 
     pub(crate) fn with_capacity(capacity: usize) -> Self {
-        Self {
-            slots: Vec::with_capacity(capacity),
-            free: Vec::new(),
-        }
+        Self { slots: Vec::with_capacity(capacity), free: Vec::new() }
     }
 
     /// Reserves room for at least `additional` more elements beyond the free slots.

@@ -29,10 +29,7 @@ impl Ord for Tagged {
 }
 
 pub const fn tagged(key: u8, tag: usize) -> Tagged {
-    Tagged {
-        key,
-        tag,
-    }
+    Tagged { key, tag }
 }
 
 /// Helper function to generate deterministic pseudo-random keys using LCG.

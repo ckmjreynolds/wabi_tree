@@ -20,9 +20,7 @@ impl<T> OSBTreeSet<T> {
     /// O(capacity) for memory allocation.
     #[must_use]
     pub fn with_capacity(capacity: usize) -> Self {
-        OSBTreeSet {
-            map: OSBTreeMap::with_capacity(capacity),
-        }
+        OSBTreeSet { map: OSBTreeMap::with_capacity(capacity) }
     }
 
     /// Returns the current capacity for the set.
