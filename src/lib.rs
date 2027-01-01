@@ -52,15 +52,6 @@
 //! enabling O(log n) rank-based access without full traversal.
 
 #![no_std]
-// These forbid rules and lint groups are meant to be very restrictive.
-// NOTE: We have to allow unsafe code in order to performantly match BTreeMap and BTreeSet's functionality.
-// #![forbid(unsafe_code)]
-#![forbid(keyword_idents)]
-#![forbid(non_ascii_idents)]
-#![forbid(unreachable_pub)]
-#![warn(clippy::all)]
-#![warn(clippy::cargo)]
-#![warn(clippy::pedantic)]
 // Enable coverage attributes for nightly coverage builds. Only the `#[cfg(test)]` modules use
 // them, so the feature is enabled only for test builds of the crate.
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
@@ -165,7 +156,9 @@ macro_rules! forward_iterator {
 mod order_statistic;
 mod raw;
 
+/// The ordered map, [`OSBTreeMap`], and its iterator and entry types.
 pub mod osbtree_map;
+/// The ordered set, [`OSBTreeSet`], and its iterator types.
 pub mod osbtree_set;
 
 pub use order_statistic::Rank;

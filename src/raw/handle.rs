@@ -15,8 +15,7 @@ impl Handle {
     #[inline]
     pub(crate) const fn from_index(index: usize) -> Self {
         assert!(index <= Self::MAX, "`Handle::from_index()` - `index` > `Handle::MAX`!");
-        // `index + 1` cannot be zero and cannot overflow.
-        Self(NonZero::new((index + 1) as RawHandle).unwrap())
+        Self(NonZero::new((index + 1) as RawHandle).expect("`index + 1` is not zero and does not overflow"))
     }
 
     #[inline]

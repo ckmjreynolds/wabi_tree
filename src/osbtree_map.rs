@@ -213,6 +213,7 @@ pub struct Iter<'a, K, V> {
 
 // SAFETY: Iter behaves as &RawOSBTreeMap<K, V>, so it is Send/Sync when the tree is Sync.
 unsafe impl<K: Sync, V: Sync> Send for Iter<'_, K, V> {}
+// SAFETY: as for `Send` above; a shared `Iter` only hands out shared references to the tree.
 unsafe impl<K: Sync, V: Sync> Sync for Iter<'_, K, V> {}
 
 /// A mutable iterator over the entries of a `OSBTreeMap`.
@@ -651,7 +652,7 @@ impl<K, V> OSBTreeMap<K, V> {
     /// # Complexity
     ///
     /// O(1) - uses cached first leaf handle.
-    #[allow(clippy::must_use_candidate)]
+    #[expect(clippy::must_use_candidate, reason = "std's method is not `#[must_use]` either")]
     pub fn first_key_value(&self) -> Option<(&K, &V)>
     where
         K: Ord + Clone,
@@ -737,7 +738,7 @@ impl<K, V> OSBTreeMap<K, V> {
     /// # Complexity
     ///
     /// O(1) - uses cached last leaf handle.
-    #[allow(clippy::must_use_candidate)]
+    #[expect(clippy::must_use_candidate, reason = "std's method is not `#[must_use]` either")]
     pub fn last_key_value(&self) -> Option<(&K, &V)>
     where
         K: Ord + Clone,
@@ -1179,7 +1180,7 @@ impl<K, V> OSBTreeMap<K, V> {
     ///
     /// O(min(m, n - m) + log n), where n is the size of the map and m is the number of elements
     /// split off: whichever side is smaller is moved out.
-    #[allow(clippy::return_self_not_must_use)]
+    #[expect(clippy::return_self_not_must_use, reason = "std's method is not `#[must_use]` either")]
     pub fn split_off<Q: Ord>(&mut self, key: &Q) -> Self
     where
         K: Borrow<Q> + Clone + Ord,
@@ -1619,8 +1620,8 @@ where
 {
     type Output = V;
 
-    fn index(&self, key: &Q) -> &V {
-        self.get(key).expect("no entry found for key")
+    fn index(&self, index: &Q) -> &V {
+        self.get(index).expect("no entry found for key")
     }
 }
 
@@ -1701,7 +1702,7 @@ impl<'a, K: 'a, V: 'a> Default for Iter<'a, K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        // SAFETY: an empty span never dereferences the tree pointer, so a dangling one is safe.
+        // An empty span never dereferences the tree pointer, so a dangling one is fine.
         Iter::from_cursor(core::ptr::NonNull::dangling().as_ptr(), RangeCursor::default())
     }
 }
@@ -1790,7 +1791,7 @@ impl<'a, K: 'a, V: 'a> Default for IterMut<'a, K, V> {
     /// assert_eq!(iter.len(), 0);
     /// ```
     fn default() -> Self {
-        // SAFETY: an empty span never dereferences the tree pointer, so a dangling one is safe.
+        // An empty span never dereferences the tree pointer, so a dangling one is fine.
         IterMut::from_cursor(core::ptr::NonNull::dangling().as_ptr(), RangeCursor::default())
     }
 }

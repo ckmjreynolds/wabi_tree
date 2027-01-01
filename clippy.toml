@@ -1,0 +1,15 @@
+# Lint *levels* live in [lints] (Cargo.toml); this file only tunes lint *behaviour*.
+
+# Pre-1.0: let clippy suggest signature changes on public items (e.g. needless_pass_by_value).
+# Revisit at 1.0, when public signatures become a stability promise.
+avoid-breaking-exported-api = false
+
+# `dbg_macro` is enabled crate-wide; tolerate it while debugging tests.
+allow-dbg-in-tests = true
+
+# `unwrap_used` is enabled for M-PANIC-MESSAGE, which does not ask for panic messages in tests.
+allow-unwrap-in-tests = true
+
+# On multi-line blocks `semicolon_outside_block` contradicts pedantic's `semicolon_if_nothing_returned`: whichever way
+# the last statement is written, one of them fires. Keep the rule for single-line blocks only.
+semicolon-outside-block-ignore-multiline = true

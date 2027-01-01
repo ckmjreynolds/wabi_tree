@@ -247,7 +247,7 @@ impl<'a, K: Ord + Clone, V> Entry<'a, K, V> {
     /// # Complexity
     ///
     /// O(1)
-    #[allow(clippy::return_self_not_must_use)]
+    #[expect(clippy::return_self_not_must_use, reason = "std's method is not `#[must_use]` either")]
     pub fn and_modify<F>(mut self, f: F) -> Self
     where
         F: FnOnce(&mut V),
@@ -475,7 +475,7 @@ impl<'a, K: Ord + Clone, V> OccupiedEntry<'a, K, V> {
     /// # Complexity
     ///
     /// O(log n)
-    #[allow(clippy::must_use_candidate)]
+    #[expect(clippy::must_use_candidate, reason = "std's method is not `#[must_use]` either")]
     pub fn remove_entry(self) -> (K, V) {
         match self.path {
             EntryPath::Recorded => self.tree.remove_at_recorded(self.leaf_handle, self.index),
@@ -619,7 +619,7 @@ impl<'a, K: Ord + Clone, V> OccupiedEntry<'a, K, V> {
     /// # Complexity
     ///
     /// O(log n)
-    #[allow(clippy::must_use_candidate)]
+    #[expect(clippy::must_use_candidate, reason = "std's method is not `#[must_use]` either")]
     pub fn remove(self) -> V {
         self.remove_entry().1
     }

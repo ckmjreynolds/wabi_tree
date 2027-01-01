@@ -1,9 +1,8 @@
 //! Fixtures shared by the map and set integration tests.
-#![allow(dead_code)]
 
 /// A key that compares by `key` alone, so `tag` shows which of several equal keys was kept.
 #[derive(Clone, Copy, Debug)]
-pub struct Tagged {
+pub(crate) struct Tagged {
     pub key: u8,
     pub tag: usize,
 }
@@ -28,17 +27,17 @@ impl Ord for Tagged {
     }
 }
 
-pub const fn tagged(key: u8, tag: usize) -> Tagged {
+pub(crate) const fn tagged(key: u8, tag: usize) -> Tagged {
     Tagged { key, tag }
 }
 
 /// Helper function to generate deterministic pseudo-random keys using LCG.
-pub fn random_keys_deterministic(n: usize) -> Vec<i64> {
+pub(crate) fn random_keys_deterministic(n: usize) -> Vec<i64> {
     let mut keys = Vec::with_capacity(n);
     let mut x: u64 = 12345; // Fixed seed for reproducibility
     for _ in 0..n {
-        x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
-        keys.push((x >> 33) as i64);
+        x = x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        keys.push((x >> 33).cast_signed());
     }
     keys
 }

@@ -1,4 +1,6 @@
-use std::collections::BTreeMap;
+//! Tests of the public `OSBTreeMap` API, mostly by comparison with `BTreeMap`.
+
+use std::collections::{BTreeMap, btree_map};
 use std::ops::{Bound, RangeBounds};
 
 use proptest::prelude::*;
@@ -56,7 +58,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
     /// Replays a random sequence of insert/remove/get operations on both
-    /// OSBTreeMap and BTreeMap and asserts identical results at every step.
+    /// `OSBTreeMap` and `BTreeMap` and asserts identical results at every step.
     #[test]
     fn map_ops_match_btreemap(ops in proptest::collection::vec(map_op_strategy(), TEST_SIZE)) {
         let mut os_map: OSBTreeMap<i64, i64> = OSBTreeMap::new();
@@ -115,7 +117,7 @@ proptest! {
         }
     }
 
-    /// Tests that iteration order matches BTreeMap after random insertions.
+    /// Tests that iteration order matches `BTreeMap` after random insertions.
     #[test]
     fn iter_matches_btreemap(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
         let mut os_map: OSBTreeMap<i64, i64> = OSBTreeMap::new();
@@ -162,10 +164,10 @@ proptest! {
         prop_assert_eq!(&os_into_vals, &bt_into_vals, "into_values() mismatch");
     }
 
-    /// Tests ExactSizeIterator and DoubleEndedIterator behavior.
+    /// Tests `ExactSizeIterator` and `DoubleEndedIterator` behavior.
     #[test]
     fn iter_size_and_double_ended(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let iter = os_map.iter();
         let len = iter.len();
@@ -193,7 +195,7 @@ proptest! {
         prop_assert_eq!(from_front.len() + from_back.len(), os_map.len());
     }
 
-    /// Tests range queries match BTreeMap.
+    /// Tests range queries match `BTreeMap`.
     #[test]
     fn range_matches_btreemap(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
@@ -241,7 +243,7 @@ proptest! {
         prop_assert_eq!(&os_range_rev, &bt_range_rev, "range({}..={}).rev() mismatch", lo, hi);
     }
 
-    /// Tests get_mut and range_mut behave correctly.
+    /// Tests `get_mut` and `range_mut` behave correctly.
     #[test]
     fn get_mut_matches_btreemap(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
@@ -269,11 +271,11 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "get_mut mismatch");
     }
 
-    /// Tests retain matches BTreeMap.
+    /// Tests retain matches `BTreeMap`.
     #[test]
     fn retain_matches_btreemap(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         os_map.retain(|k, _v| k % 3 != 0);
         bt_map.retain(|k, _v| k % 3 != 0);
@@ -284,16 +286,16 @@ proptest! {
         prop_assert_eq!(os_map.len(), bt_map.len(), "retain len mismatch");
     }
 
-    /// Tests append matches BTreeMap.
+    /// Tests append matches `BTreeMap`.
     #[test]
     fn append_matches_btreemap(
         entries_a in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         entries_b in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
     ) {
-        let mut os_a: OSBTreeMap<i64, i64> = entries_a.iter().cloned().collect();
-        let mut os_b: OSBTreeMap<i64, i64> = entries_b.iter().cloned().collect();
-        let mut bt_a: BTreeMap<i64, i64> = entries_a.iter().cloned().collect();
-        let mut bt_b: BTreeMap<i64, i64> = entries_b.iter().cloned().collect();
+        let mut os_a: OSBTreeMap<i64, i64> = entries_a.iter().copied().collect();
+        let mut os_b: OSBTreeMap<i64, i64> = entries_b.iter().copied().collect();
+        let mut bt_a: BTreeMap<i64, i64> = entries_a.iter().copied().collect();
+        let mut bt_b: BTreeMap<i64, i64> = entries_b.iter().copied().collect();
 
         os_a.append(&mut os_b);
         bt_a.append(&mut bt_b);
@@ -306,14 +308,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "append content mismatch");
     }
 
-    /// Tests split_off matches BTreeMap.
+    /// Tests `split_off` matches `BTreeMap`.
     #[test]
     fn split_off_matches_btreemap(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         split_key in key_strategy(),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let os_right = os_map.split_off(&split_key);
         let bt_right = bt_map.split_off(&split_key);
@@ -330,21 +332,21 @@ proptest! {
     /// Tests that clear produces an empty map.
     #[test]
     fn clear_empties_map(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
         os_map.clear();
         prop_assert!(os_map.is_empty());
         prop_assert_eq!(os_map.len(), 0);
         prop_assert_eq!(os_map.iter().count(), 0);
     }
 
-    /// Tests the Entry API matches BTreeMap behavior.
+    /// Tests the Entry API matches `BTreeMap` behavior.
     #[test]
     fn entry_api_matches_btreemap(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         entry_keys in proptest::collection::vec(key_strategy(), TEST_SIZE / 2),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = initial.iter().copied().collect();
 
         for k in &entry_keys {
             // or_insert
@@ -358,7 +360,7 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "entry API content mismatch");
     }
 
-    /// Tests and_modify + or_insert pattern.
+    /// Tests `and_modify` + `or_insert` pattern.
     #[test]
     fn entry_and_modify_or_insert(
         keys in proptest::collection::vec(key_strategy(), TEST_SIZE),
@@ -376,14 +378,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "and_modify/or_insert mismatch");
     }
 
-    /// Tests or_insert_with matches BTreeMap.
+    /// Tests `or_insert_with` matches `BTreeMap`.
     #[test]
     fn entry_or_insert_with(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         keys in proptest::collection::vec(key_strategy(), TEST_SIZE / 2),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = initial.iter().copied().collect();
 
         for k in &keys {
             let os_val = *os_map.entry(*k).or_insert_with(|| k.wrapping_mul(2));
@@ -396,14 +398,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "or_insert_with content mismatch");
     }
 
-    /// Tests or_insert_with_key matches BTreeMap.
+    /// Tests `or_insert_with_key` matches `BTreeMap`.
     #[test]
     fn entry_or_insert_with_key(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         keys in proptest::collection::vec(key_strategy(), TEST_SIZE / 2),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = initial.iter().copied().collect();
 
         for k in &keys {
             let os_val = *os_map.entry(*k).or_insert_with_key(|key| key.wrapping_add(100));
@@ -416,14 +418,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "or_insert_with_key content mismatch");
     }
 
-    /// Tests or_default matches BTreeMap.
+    /// Tests `or_default` matches `BTreeMap`.
     #[test]
     fn entry_or_default(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         keys in proptest::collection::vec(key_strategy(), TEST_SIZE / 2),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = initial.iter().copied().collect();
 
         for k in &keys {
             let os_val = *os_map.entry(*k).or_default();
@@ -436,13 +438,13 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "or_default content mismatch");
     }
 
-    /// Tests insert_entry behavior.
+    /// Tests `insert_entry` behavior.
     #[test]
     fn entry_insert_entry(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         insertions in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
 
         for (k, v) in &insertions {
             let os_entry = os_map.entry(*k).insert_entry(*v);
@@ -453,19 +455,19 @@ proptest! {
 
         // Verify all insertions are in the map with correct values
         // (later insertions overwrite earlier ones for duplicate keys)
-        let expected: BTreeMap<i64, i64> = insertions.iter().cloned().collect();
+        let expected: BTreeMap<i64, i64> = insertions.iter().copied().collect();
         for (k, v) in &expected {
             prop_assert_eq!(os_map.get(k), Some(v), "insert_entry final value mismatch for key {}", k);
         }
     }
 
-    /// Tests VacantEntry::into_key returns the correct key.
+    /// Tests `VacantEntry::into_key` returns the correct key.
     #[test]
     fn vacant_entry_into_key(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         new_keys in proptest::collection::vec(key_strategy(), 100),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
 
         for k in &new_keys {
             if !os_map.contains_key(k) {
@@ -479,11 +481,11 @@ proptest! {
         }
     }
 
-    /// Tests FromIterator and From<[T; N]>.
+    /// Tests `FromIterator` and `From<[T; N]>`.
     #[test]
     fn from_iter_matches_btreemap(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let os_items: Vec<_> = os_map.iter().map(|(&k, &v)| (k, v)).collect();
         let bt_items: Vec<_> = bt_map.iter().map(|(&k, &v)| (k, v)).collect();
@@ -493,7 +495,7 @@ proptest! {
     /// Tests Clone produces an equal map.
     #[test]
     fn clone_produces_equal_map(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
         let cloned = os_map.clone();
 
         prop_assert_eq!(os_map.len(), cloned.len());
@@ -502,51 +504,51 @@ proptest! {
         prop_assert_eq!(&os_items, &cl_items, "clone content mismatch");
     }
 
-    /// Tests PartialEq / Eq.
+    /// Tests `PartialEq` / `Eq`.
     #[test]
     fn eq_matches_btreemap(
         entries_a in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         entries_b in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeMap<i64, i64> = entries_a.iter().cloned().collect();
-        let os_b: OSBTreeMap<i64, i64> = entries_b.iter().cloned().collect();
-        let bt_a: BTreeMap<i64, i64> = entries_a.iter().cloned().collect();
-        let bt_b: BTreeMap<i64, i64> = entries_b.iter().cloned().collect();
+        let os_a: OSBTreeMap<i64, i64> = entries_a.iter().copied().collect();
+        let os_b: OSBTreeMap<i64, i64> = entries_b.iter().copied().collect();
+        let bt_a: BTreeMap<i64, i64> = entries_a.iter().copied().collect();
+        let bt_b: BTreeMap<i64, i64> = entries_b.iter().copied().collect();
 
         prop_assert_eq!(os_a == os_b, bt_a == bt_b, "equality mismatch");
     }
 
-    /// Tests Ord / PartialOrd.
+    /// Tests `Ord` / `PartialOrd`.
     #[test]
     fn ord_matches_btreemap(
         entries_a in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         entries_b in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
     ) {
-        let os_a: OSBTreeMap<i64, i64> = entries_a.iter().cloned().collect();
-        let os_b: OSBTreeMap<i64, i64> = entries_b.iter().cloned().collect();
-        let bt_a: BTreeMap<i64, i64> = entries_a.iter().cloned().collect();
-        let bt_b: BTreeMap<i64, i64> = entries_b.iter().cloned().collect();
+        let os_a: OSBTreeMap<i64, i64> = entries_a.iter().copied().collect();
+        let os_b: OSBTreeMap<i64, i64> = entries_b.iter().copied().collect();
+        let bt_a: BTreeMap<i64, i64> = entries_a.iter().copied().collect();
+        let bt_b: BTreeMap<i64, i64> = entries_b.iter().copied().collect();
 
         prop_assert_eq!(os_a.cmp(&os_b), bt_a.cmp(&bt_b), "Ord mismatch");
         prop_assert_eq!(os_a.partial_cmp(&os_b), bt_a.partial_cmp(&bt_b), "PartialOrd mismatch");
     }
 
-    /// Tests Index<&Q> panics/returns same as BTreeMap.
+    /// Tests Index<&Q> panics/returns same as `BTreeMap`.
     #[test]
     fn index_by_key_matches_btreemap(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         for (k, _) in &entries {
             prop_assert_eq!(os_map[k], bt_map[k], "Index[&{}] mismatch", k);
         }
     }
 
-    /// Tests extract_if matches the expected behavior.
+    /// Tests `extract_if` matches the expected behavior.
     #[test]
     fn extract_if_matches_expected(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let original_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let original_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let os_extracted: Vec<_> = os_map.extract_if(.., |k, _v| k % 2 == 0).collect();
 
@@ -562,7 +564,7 @@ proptest! {
         }
 
         // Verify remaining elements have odd keys
-        for (k, v) in os_map.iter() {
+        for (k, v) in &os_map {
             prop_assert!(k % 2 != 0, "remaining key {} should be odd", k);
             prop_assert_eq!(original_map.get(k), Some(v), "remaining value mismatch for key {}", k);
         }
@@ -577,11 +579,11 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests get_by_rank against a sorted Vec oracle.
+    /// Tests `get_by_rank` against a sorted Vec oracle.
     #[test]
     fn get_by_rank_matches_vec(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().cloned())
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().copied())
             .into_iter()
             .collect();
 
@@ -601,11 +603,11 @@ proptest! {
         prop_assert_eq!(os_map.get_by_rank(sorted.len() + 100), None);
     }
 
-    /// Tests get_by_rank_mut against a sorted Vec oracle.
+    /// Tests `get_by_rank_mut` against a sorted Vec oracle.
     #[test]
     fn get_by_rank_mut_matches_vec(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().cloned())
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().copied())
             .into_iter()
             .collect();
 
@@ -613,7 +615,7 @@ proptest! {
         for (rank, (expected_k, _)) in sorted.iter().enumerate() {
             if let Some((k, v)) = os_map.get_by_rank_mut(rank) {
                 prop_assert_eq!(*k, *expected_k, "get_by_rank_mut({}) key mismatch", rank);
-                *v = rank as i64; // mutate
+                *v = i64::try_from(rank).expect("ranks fit `i64`"); // mutate
             } else {
                 prop_assert!(false, "get_by_rank_mut({}) returned None unexpectedly", rank);
             }
@@ -622,15 +624,16 @@ proptest! {
         // Verify mutations stuck
         for (rank, _) in sorted.iter().enumerate() {
             let (_, v) = os_map.get_by_rank(rank).unwrap();
-            prop_assert_eq!(*v, rank as i64, "mutation at rank {} did not persist", rank);
+            let expected = i64::try_from(rank).expect("ranks fit `i64`");
+            prop_assert_eq!(*v, expected, "mutation at rank {} did not persist", rank);
         }
     }
 
-    /// Tests rank_of against a sorted Vec oracle.
+    /// Tests `rank_of` against a sorted Vec oracle.
     #[test]
     fn rank_of_matches_vec(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().cloned())
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().copied())
             .into_iter()
             .collect();
 
@@ -648,11 +651,11 @@ proptest! {
         }
     }
 
-    /// Tests Index<Rank> and IndexMut<Rank>.
+    /// Tests `Index<Rank>` and `IndexMut<Rank>`.
     #[test]
     fn index_by_rank_matches_vec(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().cloned())
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let sorted: Vec<(i64, i64)> = BTreeMap::from_iter(entries.iter().copied())
             .into_iter()
             .collect();
 
@@ -668,10 +671,10 @@ proptest! {
         }
     }
 
-    /// Tests that rank_of and get_by_rank are consistent with each other.
+    /// Tests that `rank_of` and `get_by_rank` are consistent with each other.
     #[test]
     fn rank_of_get_by_rank_roundtrip(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
 
         for rank in 0..os_map.len() {
             let (k, _v) = os_map.get_by_rank(rank).unwrap();
@@ -723,31 +726,31 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests Extend matches BTreeMap.
+    /// Tests Extend matches `BTreeMap`.
     #[test]
     fn extend_matches_btreemap(
         initial in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
         extra in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE / 2),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = initial.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = initial.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = initial.iter().copied().collect();
 
-        os_map.extend(extra.iter().cloned());
-        bt_map.extend(extra.iter().cloned());
+        os_map.extend(extra.iter().copied());
+        bt_map.extend(extra.iter().copied());
 
         let os_items: Vec<_> = os_map.iter().map(|(&k, &v)| (k, v)).collect();
         let bt_items: Vec<_> = bt_map.iter().map(|(&k, &v)| (k, v)).collect();
         prop_assert_eq!(&os_items, &bt_items, "extend mismatch");
     }
 
-    /// Tests iter_mut produces the same sequence and allows mutation.
+    /// Tests `iter_mut` produces the same sequence and allows mutation.
     #[test]
     fn iter_mut_matches(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Mutate all values
-        for (_, v) in os_map.iter_mut() {
+        for (_, v) in &mut os_map {
             *v = v.wrapping_add(1);
         }
         for v in bt_map.values_mut() {
@@ -759,11 +762,11 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "iter_mut mismatch");
     }
 
-    /// Tests IterMut double-ended traversal with alternating next/next_back.
+    /// Tests `IterMut` double-ended traversal with alternating `next`/`next_back`.
     #[test]
     fn iter_mut_double_ended_traversal(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Collect keys using alternating next/next_back, mutating values as we go
         let mut os_keys = Vec::new();
@@ -825,17 +828,17 @@ proptest! {
 
         // Verify no duplicates
         let mut os_keys_sorted = os_keys.clone();
-        os_keys_sorted.sort();
+        os_keys_sorted.sort_unstable();
         let dedup_len = os_keys_sorted.len();
         os_keys_sorted.dedup();
         prop_assert_eq!(os_keys_sorted.len(), dedup_len, "iter_mut yielded duplicate keys");
     }
 
-    /// Tests values_mut produces the same result.
+    /// Tests `values_mut` produces the same result.
     #[test]
     fn values_mut_matches(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         for v in os_map.values_mut() {
             *v = v.wrapping_mul(2);
@@ -849,15 +852,15 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "values_mut mismatch");
     }
 
-    /// Tests range_mut matches expected behavior.
+    /// Tests `range_mut` matches expected behavior.
     #[test]
     fn range_mut_matches(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -879,11 +882,11 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests first_entry and last_entry.
+    /// Tests `first_entry` and `last_entry`.
     #[test]
     fn first_last_entry_matches(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // first_entry
         if let Some(entry) = os_map.first_entry() {
@@ -904,11 +907,11 @@ proptest! {
         }
     }
 
-    /// Tests first_entry mutation via get_mut and insert.
+    /// Tests `first_entry` mutation via `get_mut` and insert.
     #[test]
     fn first_entry_mutation(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Mutate first entry using get_mut
         if let Some(mut entry) = os_map.first_entry() {
@@ -936,11 +939,11 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "first_entry insert mismatch");
     }
 
-    /// Tests last_entry mutation via get_mut and insert.
+    /// Tests `last_entry` mutation via `get_mut` and insert.
     #[test]
     fn last_entry_mutation(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Mutate last entry using get_mut
         if let Some(mut entry) = os_map.last_entry() {
@@ -968,15 +971,15 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "last_entry insert mismatch");
     }
 
-    /// Tests first_entry remove and remove_entry.
+    /// Tests `first_entry` remove and `remove_entry`.
     #[test]
     fn first_entry_remove(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Remove first entry
-        let os_result = os_map.first_entry().map(|e| e.remove_entry());
-        let bt_result = bt_map.first_entry().map(|e| e.remove_entry());
+        let os_result = os_map.first_entry().map(osbtree_map::OccupiedEntry::remove_entry);
+        let bt_result = bt_map.first_entry().map(btree_map::OccupiedEntry::remove_entry);
         prop_assert_eq!(os_result, bt_result, "first_entry remove_entry mismatch");
 
         // Verify remaining maps match
@@ -985,15 +988,15 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "first_entry remove content mismatch");
     }
 
-    /// Tests last_entry remove and remove_entry.
+    /// Tests `last_entry` remove and `remove_entry`.
     #[test]
     fn last_entry_remove(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Remove last entry
-        let os_result = os_map.last_entry().map(|e| e.remove_entry());
-        let bt_result = bt_map.last_entry().map(|e| e.remove_entry());
+        let os_result = os_map.last_entry().map(osbtree_map::OccupiedEntry::remove_entry);
+        let bt_result = bt_map.last_entry().map(btree_map::OccupiedEntry::remove_entry);
         prop_assert_eq!(os_result, bt_result, "last_entry remove_entry mismatch");
 
         // Verify remaining maps match
@@ -1002,14 +1005,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "last_entry remove content mismatch");
     }
 
-    /// Tests remove_entry matches BTreeMap.
+    /// Tests `remove_entry` matches `BTreeMap`.
     #[test]
     fn remove_entry_matches_btreemap(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         keys_to_remove in proptest::collection::vec(key_strategy(), TEST_SIZE / 5),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         for k in &keys_to_remove {
             let os_result = os_map.remove_entry(k);
@@ -1031,8 +1034,8 @@ proptest! {
     fn hash_consistent_for_equal_maps(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
         use std::hash::{DefaultHasher, Hash, Hasher};
 
-        let os_map1: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let os_map2: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map1: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let os_map2: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let mut h1 = DefaultHasher::new();
         let mut h2 = DefaultHasher::new();
@@ -1048,15 +1051,15 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests range with tuple bounds using Excluded/Included combinations matches BTreeMap.
+    /// Tests range with tuple bounds using Excluded/Included combinations matches `BTreeMap`.
     #[test]
     fn range_tuple_bounds_match_btreemap(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1099,8 +1102,8 @@ proptest! {
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         key in key_strategy(),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // range(k..k) should always be empty
         let os_range: Vec<_> = os_map.range(key..key).map(|(&k, &v)| (k, v)).collect();
@@ -1114,15 +1117,15 @@ proptest! {
         prop_assert_eq!(&os_range, &bt_range, "range((Included({}), Excluded({}))) should be empty", key, key);
     }
 
-    /// Tests range_mut only mutates values within the specified bounds.
+    /// Tests `range_mut` only mutates values within the specified bounds.
     #[test]
     fn range_mut_only_affects_in_range(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1132,7 +1135,7 @@ proptest! {
         }
 
         // Verify only in-range values were changed
-        for (k, v) in os_map.iter() {
+        for (k, v) in &os_map {
             if *k >= lo && *k <= hi {
                 prop_assert_eq!(*v, 999_999, "in-range key {} should be mutated", k);
             } else {
@@ -1142,15 +1145,15 @@ proptest! {
         }
     }
 
-    /// Tests range next_back doesn't escape bounds.
+    /// Tests range `next_back` doesn't escape bounds.
     #[test]
     fn range_next_back_respects_bounds(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1165,15 +1168,15 @@ proptest! {
         }
     }
 
-    /// Tests extract_if with bounded range only removes keys in range.
+    /// Tests `extract_if` with bounded range only removes keys in range.
     #[test]
     fn extract_if_bounded_only_removes_in_range(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let original_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let original_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1193,7 +1196,7 @@ proptest! {
         }
 
         // Verify remaining keys are either outside range or odd
-        for (k, v) in os_map.iter() {
+        for (k, v) in &os_map {
             let in_range = *k >= lo && *k <= hi;
             if in_range {
                 prop_assert!(k % 2 != 0, "remaining key {} in range should be odd", k);
@@ -1202,12 +1205,12 @@ proptest! {
         }
     }
 
-    /// Tests extract_if with early drop (iterator not exhausted) retains unvisited keys.
+    /// Tests `extract_if` with early drop (iterator not exhausted) retains unvisited keys.
     #[test]
     fn extract_if_early_drop_retains_unvisited(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
         let original_len = os_map.len();
 
         // Take only the first 10 items from extract_if, then drop
@@ -1221,7 +1224,7 @@ proptest! {
 
         // Extracted items should be the first N items in sorted order
         let sorted_unique: Vec<_> = {
-            let map: BTreeMap<_, _> = entries.iter().cloned().collect();
+            let map: BTreeMap<_, _> = entries.iter().copied().collect();
             map.keys().copied().collect()
         };
         for (i, (k, _)) in os_extracted.iter().enumerate() {
@@ -1229,7 +1232,7 @@ proptest! {
         }
     }
 
-    /// Tests interleaved next/next_back for Range iterator matches BTreeMap behavior.
+    /// Tests interleaved `next`/`next_back` for Range iterator matches `BTreeMap` behavior.
     /// This specifically tests crossing detection across leaf boundaries.
     #[test]
     fn range_interleaved_next_next_back(
@@ -1237,8 +1240,8 @@ proptest! {
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1288,7 +1291,7 @@ proptest! {
 
         // Verify no duplicates by checking combined keys
         let mut os_all: Vec<_> = os_from_front.iter().chain(os_from_back.iter()).copied().collect();
-        os_all.sort();
+        os_all.sort_unstable();
         let os_dedup_len = os_all.len();
         os_all.dedup();
         prop_assert_eq!(os_all.len(), os_dedup_len, "range iterator yielded duplicate keys");
@@ -1301,7 +1304,7 @@ proptest! {
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1317,15 +1320,15 @@ proptest! {
         }
     }
 
-    /// Tests interleaved next/next_back for RangeMut iterator matches BTreeMap behavior.
+    /// Tests interleaved `next`/`next_back` for `RangeMut` iterator matches `BTreeMap` behavior.
     #[test]
     fn range_mut_interleaved_next_next_back(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let mut bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let mut bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1384,14 +1387,14 @@ proptest! {
         prop_assert_eq!(&os_items, &bt_items, "range_mut mutations mismatch");
     }
 
-    /// Tests RangeMut iterator is properly fused.
+    /// Tests `RangeMut` iterator is properly fused.
     #[test]
     fn range_mut_fused_iterator(
         entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE),
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1423,8 +1426,8 @@ proptest! {
         lo in key_strategy(),
         hi in key_strategy(),
     ) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let (lo, hi) = if lo <= hi { (lo, hi) } else { (hi, lo) };
 
@@ -1463,42 +1466,42 @@ proptest! {
 
 // ─── Invalid range bounds panic tests ─────────────────────────────────────────
 
-/// Tests that range with start > end panics just like BTreeMap.
+/// Tests that range with start > end panics just like `BTreeMap`.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_start_greater_than_end_panics() {
     let map: OSBTreeMap<i32, i32> = [(1, 1), (2, 2), (3, 3)].into_iter().collect();
     // This should panic because 5 > 3
     // Use tuple bounds to avoid clippy::reversed_empty_ranges lint
-    let _: Vec<_> = map.range((Bound::Included(5), Bound::Included(3))).collect();
+    drop(map.range((Bound::Included(5), Bound::Included(3))));
 }
 
-/// Tests that range_mut with start > end panics just like BTreeMap.
+/// Tests that `range_mut` with start > end panics just like `BTreeMap`.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_mut_start_greater_than_end_panics() {
     let mut map: OSBTreeMap<i32, i32> = [(1, 1), (2, 2), (3, 3)].into_iter().collect();
     // This should panic because 5 > 3
     // Use tuple bounds to avoid clippy::reversed_empty_ranges lint
-    let _: Vec<_> = map.range_mut((Bound::Included(5), Bound::Included(3))).collect();
+    drop(map.range_mut((Bound::Included(5), Bound::Included(3))));
 }
 
 /// Tests that range with (Excluded(x), Excluded(x)) for same x panics.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_excluded_excluded_same_bound_panics() {
     let map: OSBTreeMap<i32, i32> = [(1, 1), (2, 2), (3, 3)].into_iter().collect();
     // (Excluded(2), Excluded(2)) is an invalid range
-    let _: Vec<_> = map.range((Bound::Excluded(2), Bound::Excluded(2))).collect();
+    drop(map.range((Bound::Excluded(2), Bound::Excluded(2))));
 }
 
 /// Tests that range with (Excluded(x), Included(y)) where x > y panics.
 #[test]
-#[should_panic]
+#[should_panic(expected = "range start is greater than range end")]
 fn range_excluded_included_inverted_panics() {
     let map: OSBTreeMap<i32, i32> = [(1, 1), (2, 2), (3, 3)].into_iter().collect();
     // (Excluded(5), Included(3)) is an invalid range because 5 > 3
-    let _: Vec<_> = map.range((Bound::Excluded(5), Bound::Included(3))).collect();
+    drop(map.range((Bound::Excluded(5), Bound::Included(3))));
 }
 
 // ─── Out-of-bounds Rank indexing panic tests ──────────────────────────────────
@@ -1512,7 +1515,7 @@ fn index_rank_out_of_bounds_panics() {
     let _ = map[Rank(3)];
 }
 
-/// Tests that IndexMut<Rank> panics for out-of-bounds rank.
+/// Tests that `IndexMut<Rank>` panics for out-of-bounds rank.
 #[test]
 #[should_panic(expected = "index out of bounds")]
 fn index_mut_rank_out_of_bounds_panics() {
@@ -1570,11 +1573,11 @@ fn index_removed_key_panics() {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests into_iter with interleaved next/next_back matches BTreeMap.
+    /// Tests `into_iter` with interleaved `next`/`next_back` matches `BTreeMap`.
     #[test]
     fn into_iter_interleaved_next_next_back(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let mut os_iter = os_map.into_iter();
         let mut bt_iter = bt_map.into_iter();
@@ -1616,17 +1619,17 @@ proptest! {
 
         // Verify no duplicates
         let mut os_items_sorted = os_items.clone();
-        os_items_sorted.sort();
+        os_items_sorted.sort_unstable();
         let dedup_len = os_items_sorted.len();
         os_items_sorted.dedup();
         prop_assert_eq!(os_items_sorted.len(), dedup_len, "into_iter yielded duplicate keys");
     }
 
-    /// Tests into_keys with interleaved next/next_back matches BTreeMap.
+    /// Tests `into_keys` with interleaved `next`/`next_back` matches `BTreeMap`.
     #[test]
     fn into_keys_interleaved_next_next_back(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let mut os_iter = os_map.into_keys();
         let mut bt_iter = bt_map.into_keys();
@@ -1667,11 +1670,11 @@ proptest! {
         prop_assert_eq!(os_keys.len(), bt_keys.len(), "into_keys interleaved total count mismatch");
     }
 
-    /// Tests into_values with interleaved next/next_back matches BTreeMap.
+    /// Tests `into_values` with interleaved `next`/`next_back` matches `BTreeMap`.
     #[test]
     fn into_values_interleaved_next_next_back(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1..TEST_SIZE)) {
-        let os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let bt_map: BTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let bt_map: BTreeMap<i64, i64> = entries.iter().copied().collect();
 
         let mut os_iter = os_map.into_values();
         let mut bt_iter = bt_map.into_values();
@@ -1716,14 +1719,14 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(20))]
 
-    /// Tests extract_if where predicate mutates values and returns both true/false.
+    /// Tests `extract_if` where predicate mutates values and returns both true/false.
     /// Verifies that:
     /// 1. Mutations are applied to both extracted and retained values
     /// 2. The correct elements are extracted based on the predicate result
     #[test]
     fn extract_if_mutates_values(entries in proptest::collection::vec((key_strategy(), value_strategy()), 1000)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let original_map: std::collections::HashMap<_, _> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let original_map: std::collections::HashMap<_, _> = entries.iter().copied().collect();
 
         // Predicate that mutates the value (doubles it) and returns true for even keys
         let os_extracted: Vec<_> = os_map.extract_if(.., |k, v| {
@@ -1740,7 +1743,7 @@ proptest! {
         }
 
         // Verify that retained values (odd keys) were also mutated
-        for (&k, &v) in os_map.iter() {
+        for (&k, &v) in &os_map {
             prop_assert!(k % 2 != 0, "remaining key {} should be odd", k);
             if let Some(&original) = original_map.get(&k) {
                 prop_assert_eq!(v, original.wrapping_mul(2), "retained key {} value should be doubled", k);
@@ -1748,10 +1751,10 @@ proptest! {
         }
     }
 
-    /// Tests extract_if where predicate conditionally mutates based on key.
+    /// Tests `extract_if` where predicate conditionally mutates based on key.
     #[test]
     fn extract_if_conditional_mutation(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
 
         // Predicate that:
         // - For keys divisible by 3: mutate to 999 and extract (return true)
@@ -1776,7 +1779,7 @@ proptest! {
         }
 
         // Verify specific mutation patterns in retained values
-        for (&k, &v) in os_map.iter() {
+        for (&k, &v) in &os_map {
             prop_assert!(k % 3 != 0, "remaining key {} should not be divisible by 3", k);
             if k % 5 == 0 {
                 // Keys divisible by 5 but not 3 should be mutated to 555
@@ -1785,11 +1788,11 @@ proptest! {
         }
     }
 
-    /// Tests extract_if where predicate always returns false but mutates all values.
+    /// Tests `extract_if` where predicate always returns false but mutates all values.
     #[test]
     fn extract_if_mutate_all_extract_none(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let original_map: std::collections::HashMap<_, _> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let original_map: std::collections::HashMap<_, _> = entries.iter().copied().collect();
 
         // Predicate that mutates all values but never extracts
         let os_extracted: Vec<_> = os_map.extract_if(.., |_k, v| {
@@ -1804,18 +1807,18 @@ proptest! {
         prop_assert_eq!(os_map.len(), original_map.len(), "map length should be unchanged");
 
         // Verify mutations were applied
-        for (&k, &v) in os_map.iter() {
+        for (&k, &v) in &os_map {
             if let Some(&original) = original_map.get(&k) {
                 prop_assert_eq!(v, original.wrapping_add(100), "value for key {} should be incremented by 100", k);
             }
         }
     }
 
-    /// Tests extract_if where predicate always returns true but mutates all values.
+    /// Tests `extract_if` where predicate always returns true but mutates all values.
     #[test]
     fn extract_if_mutate_all_extract_all(entries in proptest::collection::vec((key_strategy(), value_strategy()), TEST_SIZE)) {
-        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().cloned().collect();
-        let original_map: std::collections::HashMap<_, _> = entries.iter().cloned().collect();
+        let mut os_map: OSBTreeMap<i64, i64> = entries.iter().copied().collect();
+        let original_map: std::collections::HashMap<_, _> = entries.iter().copied().collect();
 
         // Predicate that mutates and extracts all values
         let os_extracted: Vec<_> = os_map.extract_if(.., |_k, v| {
@@ -1949,14 +1952,14 @@ mod drop_tests {
         let mut other = OSBTreeMap::new();
         // Interleaved keys of similar count: merged and rebuilt, which clones separators.
         for i in 0..3_000u32 {
-            map.insert(PanickyKey(i * 2), Droppable::new(i.into(), drops.clone()));
-            other.insert(PanickyKey(i * 3), Droppable::new(i.into(), drops.clone()));
+            map.insert(PanickyKey(i * 2), Droppable::new(i.into(), Rc::clone(&drops)));
+            other.insert(PanickyKey(i * 3), Droppable::new(i.into(), Rc::clone(&drops)));
         }
         assert!(with_panicking_clone(|| map.append(&mut other)));
         // The rebuild failed: both maps are left empty and usable, and every value was dropped.
         assert!(map.is_empty() && other.is_empty());
         assert_eq!(drops.get(), 6_000);
-        map.insert(PanickyKey(1), Droppable::new(1, drops.clone()));
+        map.insert(PanickyKey(1), Droppable::new(1, Rc::clone(&drops)));
         assert_eq!(map.len(), 1);
         drop(map);
         assert_eq!(drops.get(), 6_001);
@@ -1968,7 +1971,7 @@ mod drop_tests {
         let mut map: OSBTreeMap<i64, Droppable> = OSBTreeMap::new();
 
         for i in 0..100 {
-            map.insert(i, Droppable::new(i, drop_count.clone()));
+            map.insert(i, Droppable::new(i, Rc::clone(&drop_count)));
         }
         assert_eq!(drop_count.get(), 0, "no drops before removal");
 
@@ -1985,7 +1988,7 @@ mod drop_tests {
         {
             let mut map: OSBTreeMap<i64, Droppable> = OSBTreeMap::new();
             for i in 0..100 {
-                map.insert(i, Droppable::new(i, drop_count.clone()));
+                map.insert(i, Droppable::new(i, Rc::clone(&drop_count)));
             }
             assert_eq!(drop_count.get(), 0, "no drops before map drop");
         }
@@ -1998,7 +2001,7 @@ mod drop_tests {
         let mut map: OSBTreeMap<i64, Droppable> = OSBTreeMap::new();
 
         for i in 0..100 {
-            map.insert(i, Droppable::new(i, drop_count.clone()));
+            map.insert(i, Droppable::new(i, Rc::clone(&drop_count)));
         }
         assert_eq!(drop_count.get(), 0, "no drops before clear");
 
@@ -2012,11 +2015,11 @@ mod drop_tests {
         let drop_count = Rc::new(Cell::new(0));
         let mut map: OSBTreeMap<i64, Droppable> = OSBTreeMap::new();
 
-        map.insert(1, Droppable::new(1, drop_count.clone()));
+        map.insert(1, Droppable::new(1, Rc::clone(&drop_count)));
         assert_eq!(drop_count.get(), 0);
 
         // Replace with new value - old value should be dropped
-        let old = map.insert(1, Droppable::new(1, drop_count.clone()));
+        let old = map.insert(1, Droppable::new(1, Rc::clone(&drop_count)));
         assert!(old.is_some());
         // The old value is returned and then dropped when `old` goes out of scope
         drop(old);
@@ -2029,7 +2032,7 @@ mod drop_tests {
         let mut map: OSBTreeMap<i64, Droppable> = OSBTreeMap::new();
 
         for i in 0..10 {
-            map.insert(i, Droppable::new(i, drop_count.clone()));
+            map.insert(i, Droppable::new(i, Rc::clone(&drop_count)));
         }
         assert_eq!(drop_count.get(), 0);
 
@@ -2048,8 +2051,10 @@ mod drop_tests {
     fn panicking_key_clone_during_collect_drops_every_entry_once() {
         let drop_count = Rc::new(Cell::new(0));
         // Enough entries for several leaves, so building the internal level clones separators.
-        let entries: Vec<_> =
-            (0..2_000u32).rev().map(|i| (super::PanickyKey(i), Droppable::new(i.into(), drop_count.clone()))).collect();
+        let entries: Vec<_> = (0..2_000u32)
+            .rev()
+            .map(|i| (super::PanickyKey(i), Droppable::new(i.into(), Rc::clone(&drop_count))))
+            .collect();
         assert!(super::with_panicking_clone(|| {
             let _map: OSBTreeMap<_, _> = entries.into_iter().collect();
         }));
@@ -2059,7 +2064,8 @@ mod drop_tests {
     #[test]
     fn collect_drops_discarded_duplicates_once() {
         let drop_count = Rc::new(Cell::new(0));
-        let map: OSBTreeMap<_, _> = (0..3_000).map(|i| (i % 1_000, Droppable::new(i, drop_count.clone()))).collect();
+        let map: OSBTreeMap<_, _> =
+            (0..3_000).map(|i| (i % 1_000, Droppable::new(i, Rc::clone(&drop_count)))).collect();
         assert_eq!(map.len(), 1_000);
         assert_eq!(drop_count.get(), 2_000);
         drop(map);
@@ -2076,6 +2082,7 @@ mod zst_tests {
     #[test]
     fn map_with_zst_value() {
         let mut os_map: OSBTreeMap<i64, ()> = OSBTreeMap::new();
+        #[expect(clippy::zero_sized_map_values, reason = "the model has to match the map under test")]
         let mut bt_map: BTreeMap<i64, ()> = BTreeMap::new();
 
         for i in 0..1000 {
@@ -2107,11 +2114,11 @@ mod zst_tests {
         let mut os_map: OSBTreeMap<LargeKey, i64> = OSBTreeMap::new();
         let mut bt_map: BTreeMap<LargeKey, i64> = BTreeMap::new();
 
-        for i in 0..100 {
+        for i in 0..100u8 {
             let mut key = [0u8; 256];
-            key[0] = i as u8;
-            os_map.insert(LargeKey(key), i as i64);
-            bt_map.insert(LargeKey(key), i as i64);
+            key[0] = i;
+            os_map.insert(LargeKey(key), i64::from(i));
+            bt_map.insert(LargeKey(key), i64::from(i));
         }
 
         assert_eq!(os_map.len(), bt_map.len());
@@ -2147,7 +2154,7 @@ mod key_identity_tests {
     use wabi_tree::OSBTreeMap;
 
     /// A key type where Ord is based on a subset of fields.
-    /// This tests that entry().key() returns the stored key, not the probe key.
+    /// This tests that `entry().key()` returns the stored key, not the probe key.
     #[derive(Clone, Debug)]
     struct KeyWithPayload {
         id: i64,
@@ -2220,14 +2227,13 @@ mod key_identity_tests {
 
 // ─── Deterministic Insertion Pattern Tests ────────────────────────────────────
 
+#[expect(clippy::cast_possible_wrap, reason = "`N` is far below `i64::MAX`")]
 mod insertion_pattern_tests {
     use super::*;
-    use std::collections::BTreeMap;
-    use wabi_tree::OSBTreeMap;
 
     const N: usize = 10_000;
 
-    /// Tests ordered (ascending) inserts match BTreeMap.
+    /// Tests ordered (ascending) inserts match `BTreeMap`.
     #[test]
     fn ordered_inserts_match_btreemap() {
         let mut os_map: OSBTreeMap<i64, i64> = OSBTreeMap::new();
@@ -2253,7 +2259,7 @@ mod insertion_pattern_tests {
         assert_eq!(os_map.last_key_value(), bt_map.last_key_value());
     }
 
-    /// Tests reverse-ordered (descending) inserts match BTreeMap.
+    /// Tests reverse-ordered (descending) inserts match `BTreeMap`.
     #[test]
     fn reverse_ordered_inserts_match_btreemap() {
         let mut os_map: OSBTreeMap<i64, i64> = OSBTreeMap::new();
@@ -2279,7 +2285,7 @@ mod insertion_pattern_tests {
         assert_eq!(os_map.last_key_value(), bt_map.last_key_value());
     }
 
-    /// Tests random inserts match BTreeMap.
+    /// Tests random inserts match `BTreeMap`.
     #[test]
     fn random_inserts_match_btreemap() {
         let keys = random_keys_deterministic(N);
@@ -2305,7 +2311,7 @@ mod insertion_pattern_tests {
         assert_eq!(os_map.last_key_value(), bt_map.last_key_value());
     }
 
-    /// Tests ordered get operations match BTreeMap.
+    /// Tests ordered get operations match `BTreeMap`.
     #[test]
     fn ordered_gets_match_btreemap() {
         let os_map: OSBTreeMap<i64, i64> = (0..N as i64).map(|i| (i, i)).collect();
@@ -2313,16 +2319,16 @@ mod insertion_pattern_tests {
 
         // Get in ascending order
         for i in 0..N as i64 {
-            assert_eq!(os_map.get(&i), bt_map.get(&i), "ordered get({}) mismatch", i);
+            assert_eq!(os_map.get(&i), bt_map.get(&i), "ordered get({i}) mismatch");
         }
 
         // Get some non-existent keys
         for i in [N as i64, N as i64 + 1, -1, -100] {
-            assert_eq!(os_map.get(&i), bt_map.get(&i), "ordered get({}) for missing key mismatch", i);
+            assert_eq!(os_map.get(&i), bt_map.get(&i), "ordered get({i}) for missing key mismatch");
         }
     }
 
-    /// Tests reverse-ordered get operations match BTreeMap.
+    /// Tests reverse-ordered get operations match `BTreeMap`.
     #[test]
     fn reverse_ordered_gets_match_btreemap() {
         let os_map: OSBTreeMap<i64, i64> = (0..N as i64).map(|i| (i, i)).collect();
@@ -2330,11 +2336,11 @@ mod insertion_pattern_tests {
 
         // Get in descending order
         for i in (0..N as i64).rev() {
-            assert_eq!(os_map.get(&i), bt_map.get(&i), "reverse get({}) mismatch", i);
+            assert_eq!(os_map.get(&i), bt_map.get(&i), "reverse get({i}) mismatch");
         }
     }
 
-    /// Tests random get operations match BTreeMap.
+    /// Tests random get operations match `BTreeMap`.
     #[test]
     fn random_gets_match_btreemap() {
         let keys = random_keys_deterministic(N);
@@ -2343,11 +2349,11 @@ mod insertion_pattern_tests {
 
         // Get in random order (same as insertion order)
         for &k in &keys {
-            assert_eq!(os_map.get(&k), bt_map.get(&k), "random get({}) mismatch", k);
+            assert_eq!(os_map.get(&k), bt_map.get(&k), "random get({k}) mismatch");
         }
     }
 
-    /// Tests ordered remove operations match BTreeMap.
+    /// Tests ordered remove operations match `BTreeMap`.
     #[test]
     fn ordered_removes_match_btreemap() {
         let mut os_map: OSBTreeMap<i64, i64> = (0..N as i64).map(|i| (i, i)).collect();
@@ -2357,14 +2363,14 @@ mod insertion_pattern_tests {
         for i in 0..N as i64 {
             let os_result = os_map.remove(&i);
             let bt_result = bt_map.remove(&i);
-            assert_eq!(os_result, bt_result, "ordered remove({}) mismatch", i);
+            assert_eq!(os_result, bt_result, "ordered remove({i}) mismatch");
         }
 
         assert!(os_map.is_empty());
         assert_eq!(os_map.len(), bt_map.len());
     }
 
-    /// Tests reverse-ordered remove operations match BTreeMap.
+    /// Tests reverse-ordered remove operations match `BTreeMap`.
     #[test]
     fn reverse_ordered_removes_match_btreemap() {
         let mut os_map: OSBTreeMap<i64, i64> = (0..N as i64).map(|i| (i, i)).collect();
@@ -2374,14 +2380,14 @@ mod insertion_pattern_tests {
         for i in (0..N as i64).rev() {
             let os_result = os_map.remove(&i);
             let bt_result = bt_map.remove(&i);
-            assert_eq!(os_result, bt_result, "reverse remove({}) mismatch", i);
+            assert_eq!(os_result, bt_result, "reverse remove({i}) mismatch");
         }
 
         assert!(os_map.is_empty());
         assert_eq!(os_map.len(), bt_map.len());
     }
 
-    /// Tests random remove operations match BTreeMap.
+    /// Tests random remove operations match `BTreeMap`.
     #[test]
     fn random_removes_match_btreemap() {
         let keys = random_keys_deterministic(N);
@@ -2392,7 +2398,7 @@ mod insertion_pattern_tests {
         for &k in &keys {
             let os_result = os_map.remove(&k);
             let bt_result = bt_map.remove(&k);
-            assert_eq!(os_result, bt_result, "random remove({}) mismatch", k);
+            assert_eq!(os_result, bt_result, "random remove({k}) mismatch");
         }
 
         assert!(os_map.is_empty());
@@ -2424,7 +2430,7 @@ mod insertion_pattern_tests {
             if i % 1000 == 999 {
                 let os_items: Vec<_> = os_map.iter().map(|(&k, &v)| (k, v)).collect();
                 let bt_items: Vec<_> = bt_map.iter().map(|(&k, &v)| (k, v)).collect();
-                assert_eq!(os_items, bt_items, "iteration mismatch after removing {}", i);
+                assert_eq!(os_items, bt_items, "iteration mismatch after removing {i}");
             }
         }
 
@@ -2474,9 +2480,9 @@ fn capacity_default_from_array_and_extend_refs() {
     assert_eq!(map.capacity(), 8);
     assert_eq!(map.clone().capacity(), 8);
 
-    let default_map: OSBTreeMap<i32, i32> = Default::default();
+    let default_map = OSBTreeMap::<i32, i32>::default();
     assert!(default_map.is_empty());
-    let _ = format!("{:?}", default_map);
+    assert_ne!(format!("{default_map:?}"), "");
 
     let from_arr = OSBTreeMap::from([(2, 20), (1, 10)]);
     let items: Vec<_> = from_arr.iter().map(|(&k, &v)| (k, v)).collect();
@@ -2513,7 +2519,7 @@ fn entry_key_remove_and_debug() {
     {
         let entry = map.entry(7);
         assert_eq!(entry.key(), &7);
-        let _ = format!("{:?}", entry);
+        assert_ne!(format!("{entry:?}"), "");
     }
 
     map.entry(7).or_insert(70);
@@ -2521,7 +2527,7 @@ fn entry_key_remove_and_debug() {
     {
         let entry = map.entry(7);
         assert_eq!(entry.key(), &7);
-        let _ = format!("{:?}", entry);
+        assert_ne!(format!("{entry:?}"), "");
     }
 
     let removed = match map.entry(7) {
@@ -2599,7 +2605,6 @@ fn range_mut_edge_cases() {
 }
 
 #[test]
-#[allow(clippy::double_ended_iterator_last)]
 fn iterator_trait_impls() {
     let mut map = OSBTreeMap::from([(1, 10), (2, 20), (3, 30)]);
 
@@ -2613,16 +2618,16 @@ fn iterator_trait_impls() {
         let iter = map.iter();
         assert_eq!(iter.len(), 3);
         let iter_clone = iter.clone();
-        let _ = format!("{:?}", iter_clone);
+        assert_ne!(format!("{iter_clone:?}"), "");
 
         let keys = map.keys();
         assert_eq!(keys.len(), 3);
-        let _ = format!("{:?}", keys.clone());
+        assert_ne!(format!("{:?}", keys.clone()), "");
 
         let values = map.values();
         assert_eq!(values.len(), 3);
         assert_eq!(map.values().last(), Some(&31));
-        let _ = format!("{:?}", values.clone());
+        assert_ne!(format!("{:?}", values.clone()), "");
 
         let mut values_mut = map.values_mut();
         assert_eq!(values_mut.size_hint(), (3, Some(3)));
@@ -2633,70 +2638,70 @@ fn iterator_trait_impls() {
 
         let range = map.range(1..=2);
         assert_eq!(range.len(), 2);
-        let _ = format!("{:?}", range.clone());
+        assert_ne!(format!("{:?}", range.clone()), "");
     }
 
     {
         let iter_mut = map.iter_mut();
         assert_eq!(iter_mut.len(), 3);
-        let _ = format!("{:?}", iter_mut);
+        assert_ne!(format!("{iter_mut:?}"), "");
     }
 
     {
         let range_mut = map.range_mut(1..=2);
         assert_eq!(range_mut.len(), 2);
-        let _ = format!("{:?}", range_mut);
+        assert_ne!(format!("{range_mut:?}"), "");
     }
 
     let into_iter = map.clone().into_iter();
-    let _ = format!("{:?}", into_iter);
+    assert_ne!(format!("{into_iter:?}"), "");
     let into_keys = map.clone().into_keys();
     assert_eq!(into_keys.len(), 3);
-    let _ = format!("{:?}", into_keys);
+    assert_ne!(format!("{into_keys:?}"), "");
     let into_values = map.clone().into_values();
     assert_eq!(into_values.len(), 3);
-    let _ = format!("{:?}", into_values);
+    assert_ne!(format!("{into_values:?}"), "");
 
-    let empty_iter: osbtree_map::Iter<'_, i32, i32> = Default::default();
+    let empty_iter = osbtree_map::Iter::<'_, i32, i32>::default();
     assert_eq!(empty_iter.len(), 0);
-    let _ = format!("{:?}", empty_iter.clone());
+    assert_ne!(format!("{:?}", empty_iter.clone()), "");
 
-    let empty_iter_mut: osbtree_map::IterMut<'_, i32, i32> = Default::default();
+    let empty_iter_mut = osbtree_map::IterMut::<'_, i32, i32>::default();
     assert_eq!(empty_iter_mut.len(), 0);
-    let _ = format!("{:?}", empty_iter_mut);
+    assert_ne!(format!("{empty_iter_mut:?}"), "");
 
-    let empty_into_iter: osbtree_map::IntoIter<i32, i32> = Default::default();
-    let _ = format!("{:?}", empty_into_iter);
+    let empty_into_iter = osbtree_map::IntoIter::<i32, i32>::default();
+    assert_ne!(format!("{empty_into_iter:?}"), "");
 
-    let empty_keys: osbtree_map::Keys<'_, i32, i32> = Default::default();
+    let empty_keys = osbtree_map::Keys::<'_, i32, i32>::default();
     assert_eq!(empty_keys.len(), 0);
-    let _ = format!("{:?}", empty_keys);
+    assert_ne!(format!("{empty_keys:?}"), "");
 
-    let empty_values: osbtree_map::Values<'_, i32, i32> = Default::default();
+    let empty_values = osbtree_map::Values::<'_, i32, i32>::default();
     assert_eq!(empty_values.len(), 0);
-    let _ = format!("{:?}", empty_values);
+    assert_ne!(format!("{empty_values:?}"), "");
 
-    let empty_values_mut: osbtree_map::ValuesMut<'_, i32, i32> = Default::default();
+    let empty_values_mut = osbtree_map::ValuesMut::<'_, i32, i32>::default();
     assert_eq!(empty_values_mut.len(), 0);
-    let _ = format!("{:?}", empty_values_mut);
+    assert_ne!(format!("{empty_values_mut:?}"), "");
 
-    let empty_into_keys: osbtree_map::IntoKeys<i32, i32> = Default::default();
-    let _ = format!("{:?}", empty_into_keys);
+    let empty_into_keys = osbtree_map::IntoKeys::<i32, i32>::default();
+    assert_ne!(format!("{empty_into_keys:?}"), "");
 
-    let empty_into_values: osbtree_map::IntoValues<i32, i32> = Default::default();
-    let _ = format!("{:?}", empty_into_values);
+    let empty_into_values = osbtree_map::IntoValues::<i32, i32>::default();
+    assert_ne!(format!("{empty_into_values:?}"), "");
 
-    let empty_range: osbtree_map::Range<'_, i32, i32> = Default::default();
+    let empty_range = osbtree_map::Range::<'_, i32, i32>::default();
     assert_eq!(empty_range.len(), 0);
-    let _ = format!("{:?}", empty_range);
+    assert_ne!(format!("{empty_range:?}"), "");
 
-    let empty_range_mut: osbtree_map::RangeMut<'_, i32, i32> = Default::default();
+    let empty_range_mut = osbtree_map::RangeMut::<'_, i32, i32>::default();
     assert_eq!(empty_range_mut.len(), 0);
-    let _ = format!("{:?}", empty_range_mut);
+    assert_ne!(format!("{empty_range_mut:?}"), "");
 
     let mut extract_map = map.clone();
     let extractor = extract_map.extract_if(.., |_, _| false);
-    let _ = format!("{:?}", extractor);
+    assert_ne!(format!("{extractor:?}"), "");
 }
 
 #[test]
@@ -2897,15 +2902,15 @@ fn step_strategy() -> impl Strategy<Value = Step> {
 /// A map of up to 60,000 entries (up to three levels deep) with random keys removed, so leaves
 /// are unevenly filled. Each value is twice its key.
 fn jump_map_strategy() -> impl Strategy<Value = OSBTreeMap<i64, i64>> {
-    (1i64..60_000).prop_flat_map(|n| (Just(n), proptest::collection::vec(0..n, 0..n as usize / 2))).prop_map(
-        |(n, removals)| {
+    (1u16..60_000)
+        .prop_flat_map(|n| (Just(i64::from(n)), proptest::collection::vec(0..i64::from(n), 0..usize::from(n) / 2)))
+        .prop_map(|(n, removals)| {
             let mut map: OSBTreeMap<i64, i64> = (0..n).map(|k| (k, k * 2)).collect();
             for k in removals {
                 map.remove(&k);
             }
             map
-        },
-    )
+        })
 }
 
 /// Advances `it` by one `step`, returning the element it yields.
@@ -3265,11 +3270,11 @@ fn append_equal_keys_keep_key_from_self_and_value_from_other() {
 proptest! {
     #[test]
     fn append_disjoint_ranges_matches_btreemap(
-        a_len in 0usize..3_000,
-        b_len in 0usize..3_000,
+        a_len in 0i64..3_000,
+        b_len in 0i64..3_000,
         b_first in any::<bool>(),
     ) {
-        let (low, high) = (0..a_len as i64, 10_000..10_000 + b_len as i64);
+        let (low, high) = (0..a_len, 10_000..10_000 + b_len);
         let (a, b) = if b_first { (high, low) } else { (low, high) };
         let mut os_a: OSBTreeMap<i64, i64> = a.clone().map(|k| (k, k)).collect();
         let mut os_b: OSBTreeMap<i64, i64> = b.clone().map(|k| (k, -k)).collect();

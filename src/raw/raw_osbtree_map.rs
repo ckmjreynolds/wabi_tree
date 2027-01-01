@@ -465,7 +465,7 @@ impl<K, V> RawOSBTreeMap<K, V> {
         fingers: &mut Option<Box<Fingers>>,
         which: fn(&mut Fingers) -> &mut Finger,
     ) -> (Handle, usize) {
-        // SAFETY (all `node_ptr` calls and field reads below): the caller guarantees `ptr` is valid.
+        // SAFETY: the caller guarantees `ptr` is valid.
         let leaf_at = |handle| unsafe { Self::node_ptr(ptr, handle) }.as_leaf();
 
         // Short jump: walk the leaf chain, giving up once the target is too far for the hops left.
@@ -508,13 +508,16 @@ impl<K, V> RawOSBTreeMap<K, V> {
         let mut level = if let Some(&level) = finger.last() {
             level
         } else {
+            // SAFETY: the caller guarantees `ptr` is valid; this copies out the `root` field alone.
             let root = unsafe { core::ptr::addr_of!((*ptr).root).read() };
+            // SAFETY: as above, for the `len` field.
             let len = unsafe { core::ptr::addr_of!((*ptr).len).read() };
             let level = FingerLevel { node: root.expect("seek: tree is empty"), start_rank: 0, end_rank: len };
             finger.push(level);
             level
         };
         loop {
+            // SAFETY: the caller guarantees `ptr` is valid.
             match unsafe { Self::node_ptr(ptr, level.node) } {
                 Node::Leaf(_) => return (level.node, target - level.start_rank),
                 Node::Internal(internal) => {
@@ -677,7 +680,6 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     ///
     /// Returns `Ok((leaf, index))` if the key is present, `Err(Some((leaf, index)))` with the
     /// position it would be inserted at if not, and `Err(None)` if the tree is empty.
-    #[allow(clippy::type_complexity)]
     pub(crate) fn search_recording_path<Q>(&mut self, key: &Q) -> Result<(Handle, usize), Option<(Handle, usize)>>
     where
         K: Borrow<Q>,
@@ -1003,7 +1005,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
         }
 
         // Need a new root
-        let old_root = self.root.unwrap();
+        let old_root = self.root.expect("a tree whose root just split has a root");
         let old_root_size = self.nodes.get(old_root).subtree_size();
 
         let mut new_root = InternalNode::new();
@@ -1193,7 +1195,8 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     /// Rebalances a node, leaf or internal, that a removal left underfull: borrows from a
     /// sibling that can spare an entry, or else merges with one.
     fn rebalance(&mut self, node_handle: Handle, path: &mut Path) {
-        let &PathElement { node: parent_handle, child_index: child_idx } = path.last().unwrap();
+        let &PathElement { node: parent_handle, child_index: child_idx } =
+            path.last().expect("only non-root nodes are rebalanced");
         let parent = self.nodes.get(parent_handle).as_internal();
         let is_leaf = matches!(self.nodes.get(node_handle), Node::Leaf(_));
         let left = (child_idx > 0).then(|| parent.child(child_idx - 1));
@@ -1240,7 +1243,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
         let left_new_last_key = left.key(left.key_count() - 2).clone();
 
         // Pop from left sibling
-        let (key, value) = left.pop().unwrap();
+        let (key, value) = left.pop().expect("a leaf that can lend is not empty");
         let left_new_size = left.key_count();
 
         // Push to front of current leaf
@@ -1269,7 +1272,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
         let separator = right.key(0).clone();
 
         // Pop from front of right sibling
-        let (key, value) = right.pop_front().unwrap();
+        let (key, value) = right.pop_front().expect("a leaf that can lend is not empty");
         let right_new_size = right.key_count();
 
         // Push to end of current leaf
@@ -1302,7 +1305,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     fn merge_leaves(&mut self, left_handle: Handle, right_handle: Handle, path: &mut Path, separator_idx: usize) {
         self.absorb_right_leaf(left_handle, right_handle);
         // The right leaf's node was taken by the merge, so only its slot in the parent is left.
-        let parent_handle = path.last().unwrap().node;
+        let parent_handle = path.last().expect("a merged node has a parent").node;
         self.nodes.get_mut(parent_handle).as_internal_mut().remove_child(separator_idx);
         self.propagate_merge(path, separator_idx);
     }
@@ -1310,7 +1313,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     /// Finishes a merge whose right node and separator are already out of the parent: fixes
     /// the merged child's size there and propagates rebalancing up.
     fn propagate_merge(&mut self, path: &mut Path, separator_idx: usize) {
-        let parent_elem = path.pop().unwrap();
+        let parent_elem = path.pop().expect("a merged node has a parent");
         let parent_handle = parent_elem.node;
 
         // Update the merged child's size in the parent (the left child absorbed the right)
@@ -1351,7 +1354,8 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     ) {
         // Pop from left sibling
         let left = self.nodes.get_mut(left_handle).as_internal_mut();
-        let (left_key, left_child, left_child_size) = left.pop_child().unwrap();
+        let (left_key, left_child, left_child_size) =
+            left.pop_child().expect("an internal node that can lend has keys");
         left.update_size();
         let left_new_size = left.size();
 
@@ -1380,7 +1384,8 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
     ) {
         // Pop from front of right sibling
         let right = self.nodes.get_mut(right_handle).as_internal_mut();
-        let (right_key, right_child, right_child_size) = right.pop_child_front().unwrap();
+        let (right_key, right_child, right_child_size) =
+            right.pop_child_front().expect("an internal node that can lend has keys");
         right.update_size();
         let right_new_size = right.size();
 
@@ -1401,7 +1406,7 @@ impl<K: Clone + Ord, V> RawOSBTreeMap<K, V> {
 
     /// Merges two internal nodes.
     fn merge_internals(&mut self, left_handle: Handle, right_handle: Handle, path: &mut Path, separator_idx: usize) {
-        let parent_handle = path.last().unwrap().node;
+        let parent_handle = path.last().expect("a merged node has a parent").node;
 
         // The parent's separator comes down between the two halves, so it moves, not clones.
         let parent = self.nodes.get_mut(parent_handle).as_internal_mut();
@@ -1633,13 +1638,7 @@ fn child_for_rank<K>(internal: &InternalNode<K>, rank: usize) -> Option<(usize, 
 
 #[cfg(test)]
 #[cfg_attr(coverage_nightly, coverage(off))]
-#[allow(
-    clippy::collapsible_if,
-    clippy::uninlined_format_args,
-    clippy::stable_sort_primitive,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap
-)]
+#[expect(clippy::cast_possible_truncation, clippy::cast_possible_wrap, reason = "test sizes fit the key types")]
 mod tests {
     use super::*;
     use crate::raw::node::MIN_CHILDREN;
@@ -1697,12 +1696,12 @@ mod tests {
             }
 
             // 4. Validate root size equals len (if root is internal)
-            if let Node::Internal(internal) = self.nodes.get(root) {
-                if internal.size().to_usize() != self.len {
-                    let root_size = internal.size().to_usize();
-                    let len = self.len;
-                    errors.push(alloc::format!("Root size mismatch: root.size={root_size}, self.len={len}"));
-                }
+            if let Node::Internal(internal) = self.nodes.get(root)
+                && internal.size().to_usize() != self.len
+            {
+                let root_size = internal.size().to_usize();
+                let len = self.len;
+                errors.push(alloc::format!("Root size mismatch: root.size={root_size}, self.len={len}"));
             }
 
             assert!(errors.is_empty(), "Tree invariant violations:\n{}", errors.join("\n"));
@@ -1726,10 +1725,7 @@ mod tests {
                         Some(expected) => {
                             if depth != expected {
                                 errors.push(alloc::format!(
-                                    "Leaf depth mismatch: expected {}, got {} at handle {:?}",
-                                    expected,
-                                    depth,
-                                    handle
+                                    "Leaf depth mismatch: expected {expected}, got {depth} at handle {handle:?}"
                                 ));
                             }
                         }
@@ -1802,11 +1798,7 @@ mod tests {
                         let stored_size = internal.child_size(i).to_usize();
                         if stored_size != child_size {
                             errors.push(alloc::format!(
-                                "Child size mismatch at handle {:?} child {}: stored={}, actual={}",
-                                handle,
-                                i,
-                                stored_size,
-                                child_size
+                                "Child size mismatch at handle {handle:?} child {i}: stored={stored_size}, actual={child_size}"
                             ));
                         }
                         total_size += child_size;
@@ -1866,7 +1858,7 @@ mod tests {
             // Check forward chain
             for i in 0..all_leaves.len() {
                 let leaf = self.nodes.get(all_leaves[i]).as_leaf();
-                let expected_next = if i + 1 < all_leaves.len() { Some(all_leaves[i + 1]) } else { None };
+                let expected_next = all_leaves.get(i + 1).copied();
                 if leaf.next() != expected_next {
                     errors.push(alloc::format!(
                         "Leaf chain next mismatch at index {}: expected {:?}, got {:?}",
@@ -1880,7 +1872,7 @@ mod tests {
             // Check backward chain
             for i in 0..all_leaves.len() {
                 let leaf = self.nodes.get(all_leaves[i]).as_leaf();
-                let expected_prev = if i > 0 { Some(all_leaves[i - 1]) } else { None };
+                let expected_prev = (i > 0).then(|| all_leaves[i - 1]);
                 if leaf.prev() != expected_prev {
                     errors.push(alloc::format!(
                         "Leaf chain prev mismatch at index {}: expected {:?}, got {:?}",
@@ -1933,13 +1925,13 @@ mod tests {
             let mut expected: Vec<i32> = Vec::new();
 
             for op in ops {
-                if let Op::Insert(key) = op {
-                    if tree.insert(key, key * 2).is_none() {
-                        expected.push(key);
-                    }
+                if let Op::Insert(key) = op
+                    && tree.insert(key, key * 2).is_none()
+                {
+                    expected.push(key);
                 }
             }
-            expected.sort();
+            expected.sort_unstable();
 
             tree.validate_invariants();
 
@@ -1962,13 +1954,13 @@ mod tests {
             let mut expected: Vec<i32> = Vec::new();
 
             for op in ops {
-                if let Op::Insert(key) = op {
-                    if tree.insert(key, key * 2).is_none() {
-                        expected.push(key);
-                    }
+                if let Op::Insert(key) = op
+                    && tree.insert(key, key * 2).is_none()
+                {
+                    expected.push(key);
                 }
             }
-            expected.sort();
+            expected.sort_unstable();
 
             tree.validate_invariants();
 
@@ -2342,7 +2334,7 @@ mod tests {
         let remaining: Vec<i32> = (0..100).filter(|i| i % 3 != 0).collect();
         for (expected_rank, &key) in remaining.iter().enumerate() {
             let actual_rank = tree.rank_of(&key).expect("remaining key should exist");
-            assert_eq!(actual_rank, expected_rank, "Rank of {} should be {}", key, expected_rank);
+            assert_eq!(actual_rank, expected_rank, "Rank of {key} should be {expected_rank}");
         }
     }
 
